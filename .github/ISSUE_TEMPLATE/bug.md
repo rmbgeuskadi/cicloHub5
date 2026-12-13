@@ -1,9 +1,9 @@
 ---
 name: Bug
 about: Informa de un error en CicloHub
-title: "[BUG] "
+title: '[BUG] '
 labels: bug
-assignees: ""
+assignees: ''
 ---
 
 ## Descripción

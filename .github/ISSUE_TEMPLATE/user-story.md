@@ -1,9 +1,9 @@
 ---
 name: Historia de usuario
 about: Historia de usuario del MVP de CicloHub
-title: "[HU] "
+title: '[HU] '
 labels: user-story
-assignees: ""
+assignees: ''
 ---
 
 ## Historia

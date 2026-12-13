@@ -1,9 +1,9 @@
 ---
 name: Mejora
 about: Propón una mejora o nueva funcionalidad técnica
-title: "[MEJORA] "
+title: '[MEJORA] '
 labels: enhancement
-assignees: ""
+assignees: ''
 ---
 
 ## Qué se propone
