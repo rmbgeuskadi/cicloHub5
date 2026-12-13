@@ -67,3 +67,19 @@ jobs:
           done
           docker logs api-gateway
           exit 1
+
+  database:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Levantar PostgreSQL y esperar a que esté sano
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+      - name: Comprobar que acepta consultas
+        run: docker compose exec -T postgres sh -c 'psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select 1"'
+      - name: Ver los logs si algo falla
+        if: failure()
+        run: docker compose logs postgres
