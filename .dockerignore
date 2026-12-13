@@ -1,0 +1,12 @@
+**/node_modules/
+dist/
+coverage/
+.git/
+.github/
+.husky/
+docs/
+tests/
+requests/
+**/*.spec.ts
+.env
+*.md
