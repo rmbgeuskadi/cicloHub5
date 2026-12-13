@@ -74,12 +74,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Levantar PostgreSQL y esperar a que esté sano
+      - name: Levantar las bases de datos y esperar a que estén sanas
         run: |
           cp .env.example .env
           docker compose up -d --wait
-      - name: Comprobar que acepta consultas
+      - name: Comprobar que PostgreSQL acepta consultas
         run: docker compose exec -T postgres sh -c 'psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select 1"'
+      - name: Comprobar que MongoDB responde
+        run: |
+          docker compose exec -T mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "db.adminCommand({ ping: 1 })"'
       - name: Ver los logs si algo falla
         if: failure()
-        run: docker compose logs postgres
+        run: docker compose logs

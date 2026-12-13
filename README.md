@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/rmbgeuskadi/cicloHub5/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rmbgeuskadi/cicloHub5/actions/workflows/ci.yml)
 
-Plataforma SaaS de gestión de préstamos de bicicletas para gestores (ayuntamientos, entidades urbanísticas).  
+Plataforma SaaS de gestión de préstamos de bicicletas para gestores (ayuntamientos, entidades urbanísticas).
 Proyecto común del Máster en Ingeniería del Software (MISum).
 
 ## Estructura
@@ -25,8 +25,8 @@ docs/        Documentación por asignatura (se publica en GitHub Pages)
 
 ## Estado actual
 
-De momento existen un _API Gateway mínimo_ con GET /health y una base de datos _PostgreSQL_
-para desarrollo. Los microservicios se irán añadiendo en siguientes PR.
+De momento existen un **API Gateway mínimo** con `GET /health` y las bases de datos **PostgreSQL** y
+**MongoDB** para desarrollo. Los microservicios se irán añadiendo en siguientes PR.
 
 ## Puesta en marcha
 
@@ -38,7 +38,7 @@ cp .env.example .env # y ajusta los valores
 npm start            # arranca el gateway en modo desarrollo
 ```
 
-Los hooks se activan solos con npm install: formatean el código en cada commit
+Los hooks se activan solos con `npm install`: formatean el código en cada commit
 y validan que el mensaje siga Conventional Commits.
 
 Comprobación: http://localhost:3000/health debe responder `{"status":"UP"}`.
@@ -54,18 +54,22 @@ docker ps                   # a los pocos segundos debe aparecer (healthy)
 docker rm -f api-gateway    # para borrarlo
 ```
 
-## Base de datos
+## Bases de datos
 
-PostgreSQL se levanta con Docker Compose. Antes hay que tener el fichero .env (ver Puesta en marcha).
+PostgreSQL y MongoDB se levantan con Docker Compose. Antes hay que tener el fichero `.env` (ver
+_Puesta en marcha_).
 
 ```bash
-docker compose up -d --wait   # arranca y espera a que esté sana
+docker compose up -d --wait   # arranca y espera a que estén sanas
 docker compose ps             # debe aparecer (healthy)
-docker compose down           # la para; los datos se conservan
-docker compose down -v        # la para y BORRA los datos
+docker compose down           # las para; los datos se conservan
+docker compose down -v        # las para y BORRA los datos
 ```
 
-Conexión desde el equipo: localhost:5433, con la base de datos, usuario y contraseña de .env.
+| Base de datos | Dirección         | Credenciales en `.env`                                     |
+| ------------- | ----------------- | ---------------------------------------------------------- |
+| PostgreSQL    | `localhost:5433`  | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`        |
+| MongoDB       | `localhost:27018` | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD` |
 
 ## Comandos
 
@@ -79,10 +83,10 @@ Conexión desde el equipo: localhost:5433, con la base de datos, usuario y contr
 
 ## Integración y entrega continua
 
-| Workflow      | Cuándo se ejecuta            | Qué hace                                                 |
-| ------------- | ---------------------------- | -------------------------------------------------------- |
-| `ci.yml`      | En cada PR y en `main`       | Formato y commits → tests, base de datos, build e imagen |
-| `release.yml` | En `main` y en tags `v*.*.*` | Publica la imagen del gateway en GHCR                    |
+| Workflow      | Cuándo se ejecuta            | Qué hace                                                  |
+| ------------- | ---------------------------- | --------------------------------------------------------- |
+| `ci.yml`      | En cada PR y en `main`       | Formato y commits → tests, bases de datos, build e imagen |
+| `release.yml` | En `main` y en tags `v*.*.*` | Publica la imagen del gateway en GHCR                     |
 
 ## Cómo contribuir
 
