@@ -15,5 +15,25 @@ services:
       timeout: 5s
       retries: 20
 
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?falta en .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?falta en .env}
+    # Puerto 27018 para no chocar con un MongoDB instalado en el equipo.
+    ports: ['127.0.0.1:27018:27017']
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      # Se usa el nombre del contenedor para no darlo por sano durante la inicialización.
+      test:
+        [
+          'CMD-SHELL',
+          'mongosh --quiet --host $$(hostname) -u $$MONGO_INITDB_ROOT_USERNAME -p $$MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin --eval "db.adminCommand({ ping: 1 })"',
+        ]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
 volumes:
   postgres-data:
+  mongo-data:
