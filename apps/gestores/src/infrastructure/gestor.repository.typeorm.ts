@@ -38,6 +38,10 @@ export class GestorRepositoryTypeOrm extends GestorRepository {
     return this.repo.findOneBy({ id });
   }
 
+  buscarPorEmail(email: string): Promise<Gestor | null> {
+    return this.repo.findOneBy({ email });
+  }
+
   listar(): Promise<Gestor[]> {
     return this.repo.find({ order: { nombre: 'ASC' } });
   }

@@ -2,10 +2,13 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GestoresService } from './application/gestores.service';
 import { PlanesService } from './application/planes.service';
+import { SesionService } from './application/sesion.service';
 import { Cifrador } from './domain/cifrador';
+import { ControlIntentos } from './domain/control-intentos';
 import { Correo } from './domain/correo';
 import { GestorRepository } from './domain/gestor.repository';
 import { PlanRepository } from './domain/plan.repository';
+import { Tokens } from './domain/tokens';
 import { CifradorBcrypt } from './infrastructure/cifrador.bcrypt';
 import { CorreoSmtp } from './infrastructure/correo.smtp';
 import { GestorEntity } from './infrastructure/gestor.entity';
@@ -14,6 +17,9 @@ import { GestoresController } from './infrastructure/gestores.controller';
 import { PlanEntity } from './infrastructure/plan.entity';
 import { PlanRepositoryTypeOrm } from './infrastructure/plan.repository.typeorm';
 import { PlanesController } from './infrastructure/planes.controller';
+import { SesionController } from './infrastructure/sesion.controller';
+import { SesionGuard } from './infrastructure/sesion.guard';
+import { TokensJwt } from './infrastructure/tokens.jwt';
 
 @Module({
   imports: [
@@ -33,7 +39,7 @@ import { PlanesController } from './infrastructure/planes.controller';
     }),
     TypeOrmModule.forFeature([PlanEntity, GestorEntity]),
   ],
-  controllers: [PlanesController, GestoresController],
+  controllers: [PlanesController, GestoresController, SesionController],
   providers: [
     PlanesService,
     GestoresService,
@@ -41,6 +47,10 @@ import { PlanesController } from './infrastructure/planes.controller';
     { provide: GestorRepository, useClass: GestorRepositoryTypeOrm },
     { provide: Cifrador, useClass: CifradorBcrypt },
     { provide: Correo, useClass: CorreoSmtp },
+    SesionService,
+    SesionGuard,
+    { provide: Tokens, useClass: TokensJwt },
+    { provide: ControlIntentos, useFactory: () => new ControlIntentos() },
   ],
 })
 export class AppModule {}
