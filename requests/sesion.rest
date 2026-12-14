@@ -1,0 +1,13 @@
+@gestores = http://localhost:3003
+
+### Iniciar sesión (el cliente guarda la cookie)
+POST {{gestores}}/sesion
+Content-Type: application/json
+
+{
+  "email": "bicis@murcia.es",
+  "password": "Clave-segura-2026"
+}
+
+### Datos del gestor de la sesión (401 sin sesión)
+GET {{gestores}}/sesion
