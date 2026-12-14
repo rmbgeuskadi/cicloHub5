@@ -17,6 +17,12 @@
       "compilerOptions": {
         "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
       }
+    },
+    "comun": {
+      "type": "library",
+      "root": "libs/comun",
+      "entryFile": "index",
+      "sourceRoot": "libs/comun/src"
     }
   }
 }
