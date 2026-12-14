@@ -2,6 +2,7 @@ const TEXTOS = {
   es: {
     pagina: 'Crear contraseña · CicloHub',
     idioma: 'Idioma',
+    irAcceso: 'Iniciar sesión',
     titulo: 'Crea tu contraseña',
     intro: 'Elige una contraseña segura.',
     longitud: 'Al menos 12 caracteres',
@@ -21,6 +22,7 @@ const TEXTOS = {
   en: {
     pagina: 'Create password · CicloHub',
     idioma: 'Language',
+    irAcceso: 'Sign in',
     titulo: 'Create your password',
     intro: 'Choose a strong password.',
     longitud: 'At least 12 characters',
@@ -85,6 +87,7 @@ async function enviar() {
     });
     if (respuesta.status === 204) {
       porId('formulario').hidden = true;
+      porId('ir-acceso').hidden = false;
       return 'exito';
     }
     return respuesta.status === 400 ? 'enlace' : 'fallo';

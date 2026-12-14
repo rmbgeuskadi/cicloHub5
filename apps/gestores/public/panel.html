@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mi panel · CicloHub</title>
+    <link rel="stylesheet" href="plan-basico.css" />
+    <script src="idioma.js" defer></script>
+    <script src="panel.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <strong class="marca">CicloHub</strong>
+      <label for="idioma" data-t="idioma">Idioma</label>
+      <select id="idioma">
+        <option value="es" lang="es">Español</option>
+        <option value="en" lang="en">English</option>
+      </select>
+    </header>
+
+    <main class="estrecha">
+      <div class="encabezado">
+        <h1 data-t="titulo">Mi panel</h1>
+        <p id="nombre"></p>
+      </div>
+
+      <p id="aviso" role="status"></p>
+
+      <section class="tarjeta resumen" aria-labelledby="titulo-datos">
+        <h2 id="titulo-datos" data-t="datos">Mi organismo y mi plan</h2>
+        <dl>
+          <dt data-t="nif">NIF/CIF</dt>
+          <dd id="nif"></dd>
+          <dt data-t="email">Correo electrónico</dt>
+          <dd id="email"></dd>
+          <dt data-t="maxEstaciones">Máximo de estaciones</dt>
+          <dd id="maxEstaciones"></dd>
+          <dt data-t="maxAnclajesPorEstacion">Máximo de anclajes por estación</dt>
+          <dd id="maxAnclajesPorEstacion"></dd>
+          <dt data-t="maxBicicletas">Máximo de bicicletas</dt>
+          <dd id="maxBicicletas"></dd>
+        </dl>
+      </section>
+    </main>
+  </body>
+</html>
