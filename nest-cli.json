@@ -18,6 +18,15 @@
         "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
       }
     },
+    "gestores": {
+      "type": "application",
+      "root": "apps/gestores",
+      "entryFile": "main",
+      "sourceRoot": "apps/gestores/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/gestores/tsconfig.app.json"
+      }
+    },
     "comun": {
       "type": "library",
       "root": "libs/comun",

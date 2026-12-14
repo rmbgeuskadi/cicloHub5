@@ -5,7 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY nest-cli.json tsconfig.json ./
 COPY apps ./apps
-RUN npm run build
+RUN npx nest build api-gateway
 
 FROM node:22-slim
 ENV NODE_ENV=production
