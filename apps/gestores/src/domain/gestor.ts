@@ -42,12 +42,21 @@ export function validarAlta(datos: Partial<DatosAlta>): Either<DomainError, Dato
     : right({ nombre, nif, email });
 }
 
-// bcrypt ignora lo que pase de 72 bytes.
+// Al menos 12 caracteres con mayúscula, minúscula, número y símbolo.
+const REQUISITOS_PASSWORD = [/.{12,}/, /\p{Lu}/u, /\p{Ll}/u, /\d/, /[^\p{L}\p{N}]/u];
+
 export function validarPassword(valor: unknown): Either<DomainError, string> {
   const password = texto(valor);
-  return password.length < 8 || Buffer.byteLength(password) > 72
-    ? left(validacion('La contraseña debe tener entre 8 y 72 caracteres'))
-    : right(password);
+  // bcrypt ignora lo que pase de 72 bytes.
+  const segura =
+    Buffer.byteLength(password) <= 72 && REQUISITOS_PASSWORD.every((r) => r.test(password));
+  return segura
+    ? right(password)
+    : left(
+        validacion(
+          'La contraseña debe tener entre 12 y 72 caracteres, con mayúscula, minúscula, número y símbolo',
+        ),
+      );
 }
 
 function texto(valor: unknown): string {

@@ -215,6 +215,27 @@ dd {
   color: var(--lila);
 }
 
+#requisitos {
+  margin: 0.5rem 0 1rem;
+  padding: 0;
+  font-size: 0.9rem;
+  list-style: none;
+  color: var(--suave);
+}
+
+#requisitos li::before {
+  content: '○ ';
+}
+
+#requisitos li.cumplido {
+  font-weight: 600;
+  color: var(--azul);
+}
+
+#requisitos li.cumplido::before {
+  content: '✓ ';
+}
+
 #lista {
   margin: 0;
   padding: 0;

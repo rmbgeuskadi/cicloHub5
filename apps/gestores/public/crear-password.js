@@ -3,11 +3,16 @@ const TEXTOS = {
     pagina: 'Crear contraseña · CicloHub',
     idioma: 'Idioma',
     titulo: 'Crea tu contraseña',
-    intro: 'Debe tener entre 8 y 72 caracteres.',
+    intro: 'Elige una contraseña segura.',
+    longitud: 'Al menos 12 caracteres',
+    mayuscula: 'Una letra mayúscula',
+    minuscula: 'Una letra minúscula',
+    numero: 'Un número',
+    simbolo: 'Un símbolo, por ejemplo - ! ?',
     password: 'Contraseña',
     repetida: 'Repite la contraseña',
     guardar: 'Guardar contraseña',
-    corta: 'La contraseña debe tener entre 8 y 72 caracteres.',
+    insegura: 'La contraseña no cumple todos los requisitos.',
     distintas: 'Las contraseñas no coinciden.',
     exito: 'Contraseña creada. Ya puedes cerrar esta página.',
     enlace: 'El enlace no es válido o ha caducado.',
@@ -17,11 +22,16 @@ const TEXTOS = {
     pagina: 'Create password · CicloHub',
     idioma: 'Language',
     titulo: 'Create your password',
-    intro: 'It must be between 8 and 72 characters long.',
+    intro: 'Choose a strong password.',
+    longitud: 'At least 12 characters',
+    mayuscula: 'One uppercase letter',
+    minuscula: 'One lowercase letter',
+    numero: 'One number',
+    simbolo: 'One symbol, for example - ! ?',
     password: 'Password',
     repetida: 'Repeat the password',
     guardar: 'Save password',
-    corta: 'The password must be between 8 and 72 characters long.',
+    insegura: 'The password does not meet all the requirements.',
     distintas: 'The passwords do not match.',
     exito: 'Password created. You can close this page.',
     enlace: 'The link is not valid or has expired.',
@@ -30,6 +40,22 @@ const TEXTOS = {
 };
 
 const porId = (id) => document.getElementById(id);
+
+// Los mismos requisitos que comprueba el servidor.
+const REQUISITOS = {
+  longitud: /.{12,}/,
+  mayuscula: /\p{Lu}/u,
+  minuscula: /\p{Ll}/u,
+  numero: /\d/,
+  simbolo: /[^\p{L}\p{N}]/u,
+};
+
+function marcarRequisitos() {
+  const password = porId('password').value;
+  for (const [nombre, patron] of Object.entries(REQUISITOS)) {
+    porId(`req-${nombre}`).classList.toggle('cumplido', patron.test(password));
+  }
+}
 let idioma = navigator.language.startsWith('en') ? 'en' : 'es';
 let aviso = location.hash.length > 1 ? '' : 'enlace';
 
@@ -46,7 +72,10 @@ function pintar() {
 
 async function enviar() {
   const password = porId('password').value;
-  if (password.length < 8 || new TextEncoder().encode(password).length > 72) return 'corta';
+  const valida =
+    Object.values(REQUISITOS).every((patron) => patron.test(password)) &&
+    new TextEncoder().encode(password).length <= 72;
+  if (!valida) return 'insegura';
   if (password !== porId('repetida').value) return 'distintas';
   try {
     const respuesta = await fetch('gestores/password', {
@@ -68,6 +97,7 @@ porId('idioma').addEventListener('change', (evento) => {
   idioma = evento.target.value;
   pintar();
 });
+porId('password').addEventListener('input', marcarRequisitos);
 porId('formulario').addEventListener('submit', async (evento) => {
   evento.preventDefault();
   aviso = await enviar();

@@ -85,14 +85,14 @@ describe('API /gestores', () => {
 
   it('el enlace permite crear la contraseña una sola vez', async () => {
     await darDeAlta(alta).expect(201);
-    const datos = { token: tokenEnviado(), password: 'clave-segura' };
+    const datos = { token: tokenEnviado(), password: 'Clave-segura-2026' };
 
     await crearPassword(datos).expect(204);
     await crearPassword(datos).expect(400);
   });
 
   it('rechaza un token inventado', async () => {
-    await crearPassword({ token: 'inventado', password: 'clave-segura' }).expect(400);
+    await crearPassword({ token: 'inventado', password: 'Clave-segura-2026' }).expect(400);
   });
 
   it.each([

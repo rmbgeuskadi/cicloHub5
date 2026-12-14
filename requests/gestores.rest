@@ -27,7 +27,7 @@ Content-Type: application/json
 
 {
   "token": "PEGA_AQUI_EL_TOKEN",
-  "password": "clave-segura"
+  "password": "Clave-segura-2026"
 }
 
 ### Listado de gestores

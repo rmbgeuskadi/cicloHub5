@@ -59,7 +59,7 @@ describe('Alta de gestores con PostgreSQL', () => {
     await api().post('/gestores').send(alta).expect(409);
 
     const token = enviarInvitacion.mock.calls[0][2].split('#')[1];
-    const datos = { token, password: 'clave-segura' };
+    const datos = { token, password: 'Clave-segura-2026' };
     await api().post('/gestores/password').send(datos).expect(204);
     await api().post('/gestores/password').send(datos).expect(400);
 

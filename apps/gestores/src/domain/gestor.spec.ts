@@ -24,11 +24,19 @@ describe('Alta de gestor', () => {
     expect(resultado.value).toEqual({ tipo: 'VALIDACION', mensaje: `Campos no válidos: ${campo}` });
   });
 
-  it.each(['corta', 'x'.repeat(73), undefined])('rechaza la contraseña %s', (password) => {
+  it.each([
+    ['demasiado corta', 'Clave-1'],
+    ['sin mayúscula', 'clave-segura-2026'],
+    ['sin minúscula', 'CLAVE-SEGURA-2026'],
+    ['sin número', 'Clave-segura-larga'],
+    ['sin símbolo', 'ClaveSegura2026'],
+    ['demasiado larga', `Aa1-${'x'.repeat(70)}`],
+    ['vacía', undefined],
+  ])('rechaza una contraseña %s', (_caso, password) => {
     expect(validarPassword(password).isLeft()).toBe(true);
   });
 
-  it('acepta una contraseña de 8 caracteres o más', () => {
-    expect(validarPassword('clave-segura').value).toBe('clave-segura');
+  it('acepta una contraseña que cumple todos los requisitos', () => {
+    expect(validarPassword('Clave-segura-2026').value).toBe('Clave-segura-2026');
   });
 });
