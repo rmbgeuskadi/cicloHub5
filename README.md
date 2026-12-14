@@ -26,7 +26,7 @@ docs/        Documentación por asignatura (se publica en GitHub Pages)
 ## Estado actual
 
 De momento existen un **API Gateway mínimo** con `GET /health` y las bases de datos **PostgreSQL** y
-**MongoDB** para desarrollo. Los microservicios se irán añadiendo en siguientes PR.
+**MongoDB** para desarrollo, y el primer microservicio, **gestores**, que permite definir el Plan Básico.
 
 ## Puesta en marcha
 
@@ -71,15 +71,32 @@ docker compose down -v        # las para y BORRA los datos
 | PostgreSQL    | `localhost:5433`  | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`        |
 | MongoDB       | `localhost:27018` | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD` |
 
+## Microservicio de gestores
+
+Con las bases de datos arrancadas:
+
+```bash
+npm run start:gestores   # http://localhost:3003
+```
+
+| Método | Ruta             | Qué hace                                             |
+| ------ | ---------------- | ---------------------------------------------------- |
+| `PUT`  | `/planes/basico` | Define los límites del Plan Básico (400 si no valen) |
+| `GET`  | `/planes/basico` | Consulta el plan (404 si todavía no está definido)   |
+
+Peticiones de ejemplo en `requests/planes.rest`. Todavía no hay login, así que no se comprueba que
+quien llama sea el administrador.
+
 ## Comandos
 
-| Comando                | Qué hace                                |
-| ---------------------- | --------------------------------------- |
-| `npm start`            | Arranca el gateway y recarga al guardar |
-| `npm test`             | Ejecuta las pruebas con Jest            |
-| `npm run build`        | Compila en `dist/`                      |
-| `npm run format`       | Formatea el código con Prettier         |
-| `npm run format:check` | Comprueba el formato, sin modificar     |
+| Comando                  | Qué hace                                |
+| ------------------------ | --------------------------------------- |
+| `npm start`              | Arranca el gateway y recarga al guardar |
+| `npm run start:gestores` | Arranca el microservicio de gestores    |
+| `npm test`               | Ejecuta las pruebas con Jest            |
+| `npm run build`          | Compila en `dist/`                      |
+| `npm run format`         | Formatea el código con Prettier         |
+| `npm run format:check`   | Comprueba el formato, sin modificar     |
 
 ## Integración y entrega continua
 

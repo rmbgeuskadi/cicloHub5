@@ -1,0 +1,24 @@
+@gestores = http://localhost:3003
+
+### Consultar el Plan Básico (404 si todavía no está definido)
+GET {{gestores}}/planes/basico
+
+### Definir el Plan Básico
+PUT {{gestores}}/planes/basico
+Content-Type: application/json
+
+{
+  "maxEstaciones": 10,
+  "maxBicicletas": 100,
+  "maxAnclajesPorEstacion": 10
+}
+
+### Valores no válidos: responde 400
+PUT {{gestores}}/planes/basico
+Content-Type: application/json
+
+{
+  "maxEstaciones": -1,
+  "maxBicicletas": "",
+  "maxAnclajesPorEstacion": 10
+}
