@@ -41,6 +41,24 @@ header {
   color: #fff;
 }
 
+nav {
+  display: flex;
+  gap: 1rem;
+  margin-right: 1.5rem;
+}
+
+nav a {
+  padding: 0.25rem 0;
+  color: #dedbeb;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+nav a[aria-current='page'] {
+  color: #fff;
+  border-bottom-color: var(--lila);
+}
+
 .marca svg {
   width: 2rem;
   height: 2rem;
@@ -197,7 +215,33 @@ dd {
   color: var(--lila);
 }
 
+#lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#lista li {
+  padding: 0.75rem 0;
+  overflow-wrap: anywhere;
+  color: #cfcbe0;
+  border-top: 1px solid #34323f;
+}
+
+#lista strong {
+  display: block;
+  color: var(--lila);
+}
+
+input + .error {
+  margin-bottom: 0.4rem;
+}
+
 @media (width <= 44rem) {
+  header {
+    flex-wrap: wrap;
+  }
+
   main {
     grid-template-columns: 1fr;
   }
