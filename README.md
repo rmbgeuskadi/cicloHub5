@@ -90,6 +90,20 @@ http://localhost:3003/plan-basico.html
 Peticiones de ejemplo en `requests/planes.rest`. Todavía no hay login, así que no se comprueba que
 quien llama sea el administrador.
 
+### Alta de gestores
+
+| Método | Ruta                 | Qué hace                                                   |
+| ------ | -------------------- | ---------------------------------------------------------- |
+| `POST` | `/gestores`          | Da de alta un gestor con el Plan Básico (409 si ya existe) |
+| `POST` | `/gestores/password` | Crea la contraseña con el token del correo                 |
+| `GET`  | `/gestores`          | Lista los gestores                                         |
+| `GET`  | `/gestores/:id`      | Consulta un gestor y sus límites                           |
+
+Pantalla: http://localhost:3003/alta-gestor.html · Ejemplos: `requests/gestores.rest`.
+
+Al dar de alta un gestor se le envía un enlace para crear su contraseña. En desarrollo no sale ningún
+correo: se ven en el buzón de pruebas, http://localhost:8025 (`docker compose up -d --wait`).
+
 ## Comandos
 
 | Comando                    | Qué hace                                |

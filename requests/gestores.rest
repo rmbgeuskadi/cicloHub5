@@ -1,0 +1,34 @@
+@gestores = http://localhost:3003
+
+### Dar de alta un gestor (antes hay que definir el Plan Básico)
+POST {{gestores}}/gestores
+Content-Type: application/json
+
+{
+  "nombre": "Ayuntamiento de Murcia",
+  "nif": "P3003000C",
+  "email": "bicis@murcia.es"
+}
+
+### Repetir la petición anterior responde 409
+
+### Datos no válidos: responde 400
+POST {{gestores}}/gestores
+Content-Type: application/json
+
+{
+  "nombre": "",
+  "nif": "1234"
+}
+
+### Crear la contraseña con el token del correo (lo que va tras la # del enlace)
+POST {{gestores}}/gestores/password
+Content-Type: application/json
+
+{
+  "token": "PEGA_AQUI_EL_TOKEN",
+  "password": "clave-segura"
+}
+
+### Listado de gestores
+GET {{gestores}}/gestores
