@@ -80,6 +80,12 @@ jobs:
           docker compose up -d --wait
       - name: Comprobar que PostgreSQL acepta consultas
         run: docker compose exec -T postgres sh -c 'psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select 1"'
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Pruebas de integración con PostgreSQL
+        run: |
+          npm ci
+          npm run test:integration
       - name: Comprobar que MongoDB responde
         run: |
           docker compose exec -T mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "db.adminCommand({ ping: 1 })"'

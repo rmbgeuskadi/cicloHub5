@@ -92,14 +92,15 @@ quien llama sea el administrador.
 
 ## Comandos
 
-| Comando                  | Qué hace                                |
-| ------------------------ | --------------------------------------- |
-| `npm start`              | Arranca el gateway y recarga al guardar |
-| `npm run start:gestores` | Arranca el microservicio de gestores    |
-| `npm test`               | Ejecuta las pruebas con Jest            |
-| `npm run build`          | Compila en `dist/`                      |
-| `npm run format`         | Formatea el código con Prettier         |
-| `npm run format:check`   | Comprueba el formato, sin modificar     |
+| Comando                    | Qué hace                                |
+| -------------------------- | --------------------------------------- |
+| `npm start`                | Arranca el gateway y recarga al guardar |
+| `npm run start:gestores`   | Arranca el microservicio de gestores    |
+| `npm run test:integration` | Pruebas con la base de datos arrancada  |
+| `npm test`                 | Ejecuta las pruebas con Jest            |
+| `npm run build`            | Compila en `dist/`                      |
+| `npm run format`           | Formatea el código con Prettier         |
+| `npm run format:check`     | Comprueba el formato, sin modificar     |
 
 ## Integración y entrega continua
 

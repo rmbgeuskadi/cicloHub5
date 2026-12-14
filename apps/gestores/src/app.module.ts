@@ -16,6 +16,7 @@ import { PlanesController } from './infrastructure/planes.controller';
         database: process.env.POSTGRES_DB,
         username: process.env.POSTGRES_USER,
         password: process.env.POSTGRES_PASSWORD,
+        schema: process.env.POSTGRES_SCHEMA,
         entities: [PlanEntity],
         // Solo en desarrollo crea las tablas automáticamente. En producción, migraciones.
         synchronize: process.env.NODE_ENV !== 'production',
