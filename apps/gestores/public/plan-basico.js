@@ -2,6 +2,8 @@ const TEXTOS = {
   es: {
     pagina: 'Plan Básico · CicloHub',
     idioma: 'Idioma',
+    navPlan: 'Plan Básico',
+    navGestores: 'Gestores',
     titulo: 'Plan Básico',
     intro: 'Define los límites que tendrán los gestores con este plan.',
     maxEstaciones: 'Máximo de estaciones',
@@ -18,6 +20,8 @@ const TEXTOS = {
   en: {
     pagina: 'Basic Plan · CicloHub',
     idioma: 'Language',
+    navPlan: 'Basic Plan',
+    navGestores: 'Managers',
     titulo: 'Basic Plan',
     intro: 'Set the limits for managers subscribed to this plan.',
     maxEstaciones: 'Maximum number of stations',
@@ -36,9 +40,28 @@ const TEXTOS = {
 const CAMPOS = ['maxEstaciones', 'maxAnclajesPorEstacion', 'maxBicicletas'];
 const porId = (id) => document.getElementById(id);
 
-let idioma = navigator.language.startsWith('en') ? 'en' : 'es';
+let idioma = idiomaInicial();
 let aviso = '';
 const erroneos = new Set();
+
+// El idioma elegido se recuerda al cambiar de pantalla.
+function idiomaInicial() {
+  try {
+    const elegido = localStorage.getItem('idioma');
+    if (elegido in TEXTOS) return elegido;
+  } catch {
+    // Sin almacenamiento local se usa el idioma del navegador.
+  }
+  return navigator.language.startsWith('en') ? 'en' : 'es';
+}
+
+function recordarIdioma() {
+  try {
+    localStorage.setItem('idioma', idioma);
+  } catch {
+    // No es imprescindible.
+  }
+}
 
 function pintar() {
   const textos = TEXTOS[idioma];
@@ -106,6 +129,7 @@ async function guardar(evento) {
 
 porId('idioma').addEventListener('change', (evento) => {
   idioma = evento.target.value;
+  recordarIdioma();
   pintar();
 });
 porId('formulario').addEventListener('submit', guardar);
