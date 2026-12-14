@@ -84,6 +84,9 @@ npm run start:gestores   # http://localhost:3003
 | `PUT`  | `/planes/basico` | Define los límites del Plan Básico (400 si no valen) |
 | `GET`  | `/planes/basico` | Consulta el plan (404 si todavía no está definido)   |
 
+Pantalla de definición y consulta del plan, en español e inglés:
+http://localhost:3003/plan-basico.html
+
 Peticiones de ejemplo en `requests/planes.rest`. Todavía no hay login, así que no se comprueba que
 quien llama sea el administrador.
 

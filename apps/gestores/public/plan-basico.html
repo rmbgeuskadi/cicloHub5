@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plan Básico · CicloHub</title>
+    <link rel="stylesheet" href="plan-basico.css" />
+    <script src="plan-basico.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <strong class="marca">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="5.5" cy="16.5" r="4" />
+          <circle cx="18.5" cy="16.5" r="4" />
+          <path d="M5.5 16.5 9 9h7l2.5 7.5M9 9l3.5 7.5L16 9M7.5 6.5H11M16 9l-1-3h2.5" />
+        </svg>
+        CicloHub
+      </strong>
+      <label for="idioma" data-t="idioma">Idioma</label>
+      <select id="idioma">
+        <option value="es" lang="es">Español</option>
+        <option value="en" lang="en">English</option>
+      </select>
+    </header>
+
+    <main>
+      <div class="encabezado">
+        <h1 data-t="titulo">Plan Básico</h1>
+        <p data-t="intro">Define los límites que tendrán los gestores con este plan.</p>
+      </div>
+
+      <form id="formulario" class="tarjeta" novalidate>
+        <div class="campo">
+          <label for="maxEstaciones" data-t="maxEstaciones">Máximo de estaciones</label>
+          <input
+            id="maxEstaciones"
+            type="number"
+            min="1"
+            step="1"
+            value="10"
+            required
+            aria-describedby="error-maxEstaciones"
+          />
+          <p id="error-maxEstaciones" class="error"></p>
+        </div>
+        <div class="campo">
+          <label for="maxAnclajesPorEstacion" data-t="maxAnclajesPorEstacion">
+            Máximo de anclajes por estación
+          </label>
+          <input
+            id="maxAnclajesPorEstacion"
+            type="number"
+            min="1"
+            step="1"
+            value="10"
+            required
+            aria-describedby="error-maxAnclajesPorEstacion"
+          />
+          <p id="error-maxAnclajesPorEstacion" class="error"></p>
+        </div>
+        <div class="campo">
+          <label for="maxBicicletas" data-t="maxBicicletas">Máximo de bicicletas</label>
+          <input
+            id="maxBicicletas"
+            type="number"
+            min="1"
+            step="1"
+            value="100"
+            required
+            aria-describedby="error-maxBicicletas"
+          />
+          <p id="error-maxBicicletas" class="error"></p>
+        </div>
+        <button type="submit" data-t="guardar">Guardar plan</button>
+      </form>
+
+      <p id="aviso" role="status"></p>
+
+      <section class="tarjeta resumen" aria-labelledby="titulo-guardado">
+        <h2 id="titulo-guardado" data-t="guardado">Plan guardado</h2>
+        <p id="sin-plan" data-t="sinPlan">Todavía no está definido.</p>
+        <dl id="plan" hidden>
+          <dt data-t="maxEstaciones">Máximo de estaciones</dt>
+          <dd id="ver-maxEstaciones"></dd>
+          <dt data-t="maxAnclajesPorEstacion">Máximo de anclajes por estación</dt>
+          <dd id="ver-maxAnclajesPorEstacion"></dd>
+          <dt data-t="maxBicicletas">Máximo de bicicletas</dt>
+          <dd id="ver-maxBicicletas"></dd>
+        </dl>
+      </section>
+    </main>
+  </body>
+</html>
