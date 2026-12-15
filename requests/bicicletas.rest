@@ -1,0 +1,18 @@
+@gestores = http://localhost:3003
+
+### Antes hay que iniciar sesión (requests/sesion.rest); el cliente guarda la cookie
+
+### Registrar una bicicleta (el gestor sale de la sesión; nace "DISPONIBLE" con su histórico)
+POST {{gestores}}/bicicletas
+Content-Type: application/json
+
+{
+  "codigo": "BICI-001",
+  "modelo": "Urbana 7V",
+  "fechaAlta": "2026-12-01"
+}
+
+### Repetir el código responde 409; faltan datos o fecha futura, 400
+
+### Listar las bicicletas del gestor de la sesión (401 sin sesión)
+GET {{gestores}}/bicicletas
