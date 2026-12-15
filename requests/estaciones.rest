@@ -1,0 +1,20 @@
+@gestores = http://localhost:3003
+
+### Antes hay que iniciar sesión (requests/sesion.rest); el cliente guarda la cookie
+
+### Registrar una estación (el gestor sale de la sesión)
+POST {{gestores}}/estaciones
+Content-Type: application/json
+
+{
+  "nombre": "Plaza Circular",
+  "direccion": "Plaza Circular, Murcia",
+  "latitud": 37.9922,
+  "longitud": -1.1307,
+  "capacidad": 10
+}
+
+### Repetir el nombre responde 409; capacidad mayor que la del plan o coordenadas no válidas, 400
+
+### Listar las estaciones del gestor de la sesión (401 sin sesión)
+GET {{gestores}}/estaciones

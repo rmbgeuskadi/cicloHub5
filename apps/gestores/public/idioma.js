@@ -1,5 +1,5 @@
 // Traducción común: cada pantalla declara sus TEXTOS y llama a iniciarIdioma.
-function iniciarIdioma(textos) {
+function iniciarIdioma(textos, alCambiar = () => {}) {
   const selector = document.getElementById('idioma');
   let idioma = navigator.language.startsWith('en') ? 'en' : 'es';
   try {
@@ -28,10 +28,12 @@ function iniciarIdioma(textos) {
       // No es imprescindible.
     }
     pintar();
+    alCambiar();
   });
   pintar();
 
   return {
+    texto: (clave) => textos[idioma][clave],
     avisar(clave) {
       aviso = clave;
       pintar();

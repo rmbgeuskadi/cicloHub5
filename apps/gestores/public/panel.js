@@ -2,6 +2,8 @@ const pantalla = iniciarIdioma({
   es: {
     pagina: 'Mi panel · CicloHub',
     idioma: 'Idioma',
+    navPanel: 'Mi panel',
+    navEstaciones: 'Estaciones',
     titulo: 'Mi panel',
     datos: 'Mi organismo y mi plan',
     nif: 'NIF/CIF',
@@ -14,6 +16,8 @@ const pantalla = iniciarIdioma({
   en: {
     pagina: 'My dashboard · CicloHub',
     idioma: 'Language',
+    navPanel: 'My dashboard',
+    navEstaciones: 'Stations',
     titulo: 'My dashboard',
     datos: 'My organisation and plan',
     nif: 'Tax ID (NIF/CIF)',

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Estaciones · CicloHub</title>
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="plan-basico.css" />
+    <script src="vendor/leaflet/leaflet.js" defer></script>
+    <script src="idioma.js" defer></script>
+    <script src="estaciones.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <strong class="marca">CicloHub</strong>
+      <nav aria-label="CicloHub">
+        <a href="panel.html" data-t="navPanel">Mi panel</a>
+        <a href="estaciones.html" aria-current="page" data-t="navEstaciones">Estaciones</a>
+      </nav>
+      <label for="idioma" data-t="idioma">Idioma</label>
+      <select id="idioma">
+        <option value="es" lang="es">Español</option>
+        <option value="en" lang="en">English</option>
+      </select>
+    </header>
+
+    <main>
+      <div class="encabezado">
+        <h1 data-t="titulo">Registrar estación</h1>
+        <p data-t="intro">
+          Escribe la dirección y búscala en el mapa, o pulsa el mapa para situar la estación.
+        </p>
+      </div>
+
+      <form id="formulario" class="tarjeta" novalidate>
+        <div class="campo">
+          <label for="nombre" data-t="nombre">Nombre</label>
+          <input id="nombre" maxlength="100" autocomplete="off" aria-describedby="error-nombre" />
+          <p id="error-nombre" class="error"></p>
+        </div>
+        <div class="campo">
+          <label for="direccion" data-t="direccion">Dirección</label>
+          <input
+            id="direccion"
+            maxlength="200"
+            autocomplete="off"
+            aria-describedby="estado-direccion error-direccion"
+          />
+          <p id="estado-direccion" class="ayuda" role="status"></p>
+          <p id="error-direccion" class="error"></p>
+          <button type="button" id="buscar" class="secundario" data-t="buscar">
+            Buscar en el mapa
+          </button>
+        </div>
+        <div class="fila">
+          <div class="campo">
+            <label for="latitud" data-t="latitud">Latitud</label>
+            <input
+              id="latitud"
+              type="number"
+              step="any"
+              min="-90"
+              max="90"
+              aria-describedby="error-latitud"
+            />
+            <p id="error-latitud" class="error"></p>
+          </div>
+          <div class="campo">
+            <label for="longitud" data-t="longitud">Longitud</label>
+            <input
+              id="longitud"
+              type="number"
+              step="any"
+              min="-180"
+              max="180"
+              aria-describedby="error-longitud"
+            />
+            <p id="error-longitud" class="error"></p>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="capacidad" data-t="capacidad">Número de anclajes</label>
+          <input
+            id="capacidad"
+            type="number"
+            min="1"
+            step="1"
+            aria-describedby="ayuda-capacidad error-capacidad"
+          />
+          <p id="ayuda-capacidad" class="ayuda"></p>
+          <p id="error-capacidad" class="error"></p>
+        </div>
+        <button type="submit" data-t="guardar">Registrar estación</button>
+      </form>
+
+      <section class="tarjeta" aria-labelledby="titulo-mapa">
+        <h2 id="titulo-mapa" data-t="mapa">Mapa</h2>
+        <div id="mapa"></div>
+        <p class="ayuda" data-t="ayudaMapa">
+          Con el teclado, puedes escribir las coordenadas en los campos de latitud y longitud.
+        </p>
+      </section>
+
+      <p id="aviso" role="status"></p>
+
+      <section class="tarjeta resumen ancho" aria-labelledby="titulo-lista">
+        <h2 id="titulo-lista" data-t="lista">Mis estaciones</h2>
+        <p id="sin-estaciones" data-t="sinEstaciones">Todavía no has registrado ninguna.</p>
+        <ul id="lista"></ul>
+      </section>
+    </main>
+  </body>
+</html>

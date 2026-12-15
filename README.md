@@ -114,6 +114,20 @@ correo: se ven en el buzón de pruebas, http://localhost:8025 (`docker compose u
 Pantalla: http://localhost:3003/acceso.html. Hace falta `JWT_SECRET` en `.env`. Revisión de seguridad
 en `docs/calidad/revision-seguridad-login.md`.
 
+### Estaciones
+
+| Método | Ruta          | Qué hace                                                           |
+| ------ | ------------- | ------------------------------------------------------------------ |
+| `POST` | `/estaciones` | Registra una estación del gestor de la sesión (400, 401, 404, 409) |
+| `GET`  | `/estaciones` | Lista solo las estaciones del gestor de la sesión                  |
+
+Pantalla: http://localhost:3003/estaciones.html (hay que iniciar sesión antes). El mapa usa
+OpenStreetMap y su buscador Nominatim: el navegador les envía la dirección o las coordenadas que se
+buscan, solo cuando se pulsa «Buscar en el mapa» o se hace clic en el mapa.
+
+La capacidad no puede superar los anclajes por estación del plan. Modelo en
+`docs/arquitectura-datos/modelo-estaciones.md`.
+
 ## Comandos
 
 | Comando                    | Qué hace                                |
