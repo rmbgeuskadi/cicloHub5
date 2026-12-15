@@ -1,16 +1,21 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { EstacionesService } from './application/estaciones.service';
 import { GestoresService } from './application/gestores.service';
 import { PlanesService } from './application/planes.service';
 import { SesionService } from './application/sesion.service';
 import { Cifrador } from './domain/cifrador';
 import { ControlIntentos } from './domain/control-intentos';
 import { Correo } from './domain/correo';
+import { EstacionRepository } from './domain/estacion.repository';
 import { GestorRepository } from './domain/gestor.repository';
 import { PlanRepository } from './domain/plan.repository';
 import { Tokens } from './domain/tokens';
 import { CifradorBcrypt } from './infrastructure/cifrador.bcrypt';
 import { CorreoSmtp } from './infrastructure/correo.smtp';
+import { EstacionEntity } from './infrastructure/estacion.entity';
+import { EstacionRepositoryTypeOrm } from './infrastructure/estacion.repository.typeorm';
+import { EstacionesController } from './infrastructure/estaciones.controller';
 import { GestorEntity } from './infrastructure/gestor.entity';
 import { GestorRepositoryTypeOrm } from './infrastructure/gestor.repository.typeorm';
 import { GestoresController } from './infrastructure/gestores.controller';
@@ -32,19 +37,21 @@ import { TokensJwt } from './infrastructure/tokens.jwt';
         username: process.env.POSTGRES_USER,
         password: process.env.POSTGRES_PASSWORD,
         schema: process.env.POSTGRES_SCHEMA,
-        entities: [PlanEntity, GestorEntity],
+        entities: [PlanEntity, GestorEntity, EstacionEntity],
         // Solo en desarrollo crea las tablas automáticamente. En producción, migraciones.
         synchronize: process.env.NODE_ENV !== 'production',
       }),
     }),
-    TypeOrmModule.forFeature([PlanEntity, GestorEntity]),
+    TypeOrmModule.forFeature([PlanEntity, GestorEntity, EstacionEntity]),
   ],
-  controllers: [PlanesController, GestoresController, SesionController],
+  controllers: [PlanesController, GestoresController, SesionController, EstacionesController],
   providers: [
     PlanesService,
+    EstacionesService,
     GestoresService,
     { provide: PlanRepository, useClass: PlanRepositoryTypeOrm },
     { provide: GestorRepository, useClass: GestorRepositoryTypeOrm },
+    { provide: EstacionRepository, useClass: EstacionRepositoryTypeOrm },
     { provide: Cifrador, useClass: CifradorBcrypt },
     { provide: Correo, useClass: CorreoSmtp },
     SesionService,
