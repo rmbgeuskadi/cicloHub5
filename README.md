@@ -111,6 +111,8 @@ correo: se ven en el buzón de pruebas, http://localhost:8025 (`docker compose u
 | `POST` | `/bicicletas` | Da de alta una bicicleta del gestor de la sesión (400, 401, 409) |
 | `GET`  | `/bicicletas` | Lista solo las bicicletas del gestor de la sesión                |
 
+Pantalla: http://localhost:3003/bicicletas.html (hay que iniciar sesión antes).
+
 Las bicicletas se guardan en **MongoDB** (código único por gestor), con su estado y su histórico de
 eventos. Modelo en `docs/arquitectura-datos/modelo-bicicletas.md`.
 

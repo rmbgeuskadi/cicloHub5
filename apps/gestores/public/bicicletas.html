@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bicicletas · CicloHub</title>
+    <link rel="stylesheet" href="plan-basico.css" />
+    <script src="idioma.js" defer></script>
+    <script src="bicicletas.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <strong class="marca">CicloHub</strong>
+      <nav aria-label="CicloHub">
+        <a href="panel.html" data-t="navPanel">Mi panel</a>
+        <a href="estaciones.html" data-t="navEstaciones">Estaciones</a>
+        <a href="bicicletas.html" aria-current="page" data-t="navBicicletas">Bicicletas</a>
+      </nav>
+      <label for="idioma" data-t="idioma">Idioma</label>
+      <select id="idioma">
+        <option value="es" lang="es">Español</option>
+        <option value="en" lang="en">English</option>
+      </select>
+    </header>
+
+    <main>
+      <div class="encabezado">
+        <h1 data-t="titulo">Registrar bicicleta</h1>
+        <p data-t="intro">Cada bicicleta se da de alta como disponible.</p>
+      </div>
+
+      <form id="formulario" class="tarjeta" novalidate>
+        <div class="campo">
+          <label for="codigo" data-t="codigo">Código identificativo</label>
+          <input
+            id="codigo"
+            maxlength="30"
+            autocomplete="off"
+            aria-describedby="ayuda-codigo error-codigo"
+          />
+          <p
+            id="ayuda-codigo"
+            style="margin: 0.25rem 0 0.4rem; font-size: 0.9rem; color: var(--suave)"
+            data-t="ayudaCodigo"
+          >
+            Letras, números, puntos y guiones. Debe ser único.
+          </p>
+          <p id="error-codigo" class="error"></p>
+        </div>
+        <div class="campo">
+          <label for="modelo" data-t="modelo">Modelo</label>
+          <input id="modelo" maxlength="100" autocomplete="off" aria-describedby="error-modelo" />
+          <p id="error-modelo" class="error"></p>
+        </div>
+        <div class="campo">
+          <label for="fechaAlta" data-t="fechaAlta">Fecha de alta</label>
+          <input id="fechaAlta" type="date" aria-describedby="error-fechaAlta" />
+          <p id="error-fechaAlta" class="error"></p>
+        </div>
+        <button type="submit" data-t="guardar">Registrar bicicleta</button>
+      </form>
+
+      <p id="aviso" role="status"></p>
+
+      <section class="tarjeta resumen" aria-labelledby="titulo-lista">
+        <h2 id="titulo-lista" data-t="lista">Mi flota</h2>
+        <p id="sin-bicicletas" data-t="sinBicicletas">Todavía no has registrado ninguna.</p>
+        <ul id="lista"></ul>
+      </section>
+    </main>
+  </body>
+</html>
