@@ -14,6 +14,7 @@ const pantalla = iniciarIdioma(
       idioma: 'Idioma',
       navPanel: 'Mi panel',
       navEstaciones: 'Estaciones',
+      navBicicletas: 'Bicicletas',
       titulo: 'Registrar estación',
       intro: 'Escribe la dirección y búscala en el mapa, o pulsa el mapa para situar la estación.',
       nombre: 'Nombre',
@@ -53,6 +54,7 @@ const pantalla = iniciarIdioma(
       idioma: 'Language',
       navPanel: 'My dashboard',
       navEstaciones: 'Stations',
+      navBicicletas: 'Bikes',
       titulo: 'Register a station',
       intro:
         'Type the address and search for it on the map, or click the map to place the station.',

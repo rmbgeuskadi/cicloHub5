@@ -104,6 +104,18 @@ Pantalla: http://localhost:3003/alta-gestor.html · Ejemplos: `requests/gestores
 Al dar de alta un gestor se le envía un enlace para crear su contraseña. En desarrollo no sale ningún
 correo: se ven en el buzón de pruebas, http://localhost:8025 (`docker compose up -d --wait`).
 
+### Bicicletas
+
+| Método | Ruta          | Qué hace                                                         |
+| ------ | ------------- | ---------------------------------------------------------------- |
+| `POST` | `/bicicletas` | Da de alta una bicicleta del gestor de la sesión (400, 401, 409) |
+| `GET`  | `/bicicletas` | Lista solo las bicicletas del gestor de la sesión                |
+
+Pantalla: http://localhost:3003/bicicletas.html (hay que iniciar sesión antes).
+
+Las bicicletas se guardan en **MongoDB** (código único por gestor), con su estado y su histórico de
+eventos. Modelo en `docs/arquitectura-datos/modelo-bicicletas.md`.
+
 ### Inicio de sesión del gestor
 
 | Método | Ruta      | Qué hace                                                     |

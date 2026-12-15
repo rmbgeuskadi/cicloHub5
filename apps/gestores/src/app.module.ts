@@ -25,9 +25,11 @@ import { PlanesController } from './infrastructure/planes.controller';
 import { SesionController } from './infrastructure/sesion.controller';
 import { SesionGuard } from './infrastructure/sesion.guard';
 import { TokensJwt } from './infrastructure/tokens.jwt';
+import { BicicletasModule } from './bicicletas.module';
 
 @Module({
   imports: [
+    BicicletasModule,
     TypeOrmModule.forRootAsync({
       useFactory: () => ({
         type: 'postgres',
