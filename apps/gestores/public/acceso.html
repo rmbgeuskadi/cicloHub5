@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iniciar sesión · CicloHub</title>
+    <link rel="stylesheet" href="plan-basico.css" />
+    <script src="idioma.js" defer></script>
+    <script src="acceso.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <strong class="marca">CicloHub</strong>
+      <label for="idioma" data-t="idioma">Idioma</label>
+      <select id="idioma">
+        <option value="es" lang="es">Español</option>
+        <option value="en" lang="en">English</option>
+      </select>
+    </header>
+
+    <main class="estrecha">
+      <div class="encabezado">
+        <h1 data-t="titulo">Iniciar sesión</h1>
+        <p data-t="intro">Acceso para organismos gestores.</p>
+      </div>
+
+      <form id="formulario" class="tarjeta" novalidate>
+        <div class="campo">
+          <label for="email" data-t="email">Correo electrónico</label>
+          <input id="email" type="email" autocomplete="username" required />
+        </div>
+        <p class="error"></p>
+        <div class="campo">
+          <label for="password" data-t="password">Contraseña</label>
+          <input id="password" type="password" autocomplete="current-password" required />
+        </div>
+        <p class="error"></p>
+        <button type="submit" data-t="entrar">Entrar</button>
+      </form>
+
+      <p id="aviso" role="alert"></p>
+    </main>
+  </body>
+</html>

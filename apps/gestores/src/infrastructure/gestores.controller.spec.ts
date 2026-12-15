@@ -23,6 +23,10 @@ class GestoresEnMemoria extends GestorRepository {
     return this.gestores.find((g) => g.id === id) ?? null;
   }
 
+  async buscarPorEmail(email: string) {
+    return this.gestores.find((g) => g.email === email) ?? null;
+  }
+
   async listar() {
     return this.gestores;
   }

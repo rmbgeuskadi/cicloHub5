@@ -104,6 +104,16 @@ Pantalla: http://localhost:3003/alta-gestor.html · Ejemplos: `requests/gestores
 Al dar de alta un gestor se le envía un enlace para crear su contraseña. En desarrollo no sale ningún
 correo: se ven en el buzón de pruebas, http://localhost:8025 (`docker compose up -d --wait`).
 
+### Inicio de sesión del gestor
+
+| Método | Ruta      | Qué hace                                                     |
+| ------ | --------- | ------------------------------------------------------------ |
+| `POST` | `/sesion` | Inicia sesión (401 si no vale, 429 tras 5 intentos fallidos) |
+| `GET`  | `/sesion` | Datos y límites del gestor de la sesión                      |
+
+Pantalla: http://localhost:3003/acceso.html. Hace falta `JWT_SECRET` en `.env`. Revisión de seguridad
+en `docs/calidad/revision-seguridad-login.md`.
+
 ## Comandos
 
 | Comando                    | Qué hace                                |
