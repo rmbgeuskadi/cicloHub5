@@ -1,7 +1,7 @@
 import { conflicto, DomainError, Either, left, right } from '@app/comun';
 import { randomInt } from 'node:crypto';
 
-export type EstadoCodigo = 'ACTIVO' | 'USADO';
+export type EstadoCodigo = 'ACTIVO' | 'RESERVADO' | 'USADO';
 
 export interface CodigoActivacion {
   codigo: string;
