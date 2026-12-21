@@ -1,10 +1,10 @@
 import { conflicto, left, right, validacion } from '@app/comun';
 
+import { DatosRegistro, registrarUsuario } from '../../domain/entities/usuario';
+import { UsuarioRepository } from '../../domain/repositories/usuario.repository';
+import { Cifrador } from '../../domain/ports/cifrador';
+import { CodigoActivacionPort } from '../../domain/ports/codigo-activacion.port';
 import { UsuariosService } from './usuarios.service';
-import { DatosRegistro, registrarUsuario } from '../../../domain/entities/usuario';
-import { UsuarioRepository } from '../../../domain/repositories/usuario.repository';
-import { Cifrador } from '../../../domain/ports/cifrador';
-import { CodigoActivacionPort } from '../../../domain/ports/codigo-activacion.port';
 
 describe('UsuariosService', () => {
   let service: UsuariosService;

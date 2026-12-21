@@ -7,11 +7,11 @@ import {
   DatosRegistro,
   validarRegistro,
   registrarUsuario,
-} from '../../../domain/entities/usuario';
+} from '../../domain/entities/usuario';
 
-import { UsuarioRepository } from '../../../domain/repositories/usuario.repository';
-import { Cifrador } from '../../../domain/ports/cifrador';
-import { CodigoActivacionPort } from '../../../domain/ports/codigo-activacion.port';
+import { UsuarioRepository } from '../../domain/repositories/usuario.repository';
+import { Cifrador } from '../../domain/ports/cifrador';
+import { CodigoActivacionPort } from '../../domain/ports/codigo-activacion.port';
 
 @Injectable()
 export class UsuariosService {

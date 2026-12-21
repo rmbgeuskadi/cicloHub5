@@ -1,8 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
-import { CodigoActivacion } from '../domain/codigo-activacion';
-import { CodigoActivacionRepository } from '../domain/codigo-activacion.repository';
+import {
+  CodigoActivacion,
+  CodigoConReserva,
+  reservarCodigo,
+  confirmarCodigo,
+  liberarCodigo,
+} from '../domain/codigo-activacion';
+import {
+  CodigoActivacionRepository,
+  CodigoReservado,
+} from '../domain/codigo-activacion.repository';
 import { CodigoActivacionEntity } from './codigo-activacion.entity';
 
 // Código de PostgreSQL para una restricción de unicidad incumplida.
@@ -30,5 +39,79 @@ export class CodigoActivacionRepositoryTypeOrm extends CodigoActivacionRepositor
 
   listarDe(gestorId: string): Promise<CodigoActivacion[]> {
     return this.repo.find({ where: { gestorId }, order: { creadoEn: 'DESC' } });
+  }
+
+  async reservar(codigo: string, usuarioId: string): Promise<Either<DomainError, CodigoReservado>> {
+    const resultado = await this.actualizar(codigo, (existente) =>
+      reservarCodigo(existente, usuarioId),
+    );
+
+    if (resultado.isLeft()) {
+      return left(resultado.value);
+    }
+
+    return right({
+      codigo: resultado.value.codigo,
+      gestorId: resultado.value.gestorId,
+    });
+  }
+
+  async confirmar(codigo: string, usuarioId: string): Promise<Either<DomainError, true>> {
+    const resultado = await this.actualizar(codigo, (existente) =>
+      confirmarCodigo(existente, usuarioId),
+    );
+
+    return resultado.isLeft() ? left(resultado.value) : right(true as const);
+  }
+
+  async liberar(codigo: string, usuarioId: string): Promise<Either<DomainError, true>> {
+    const resultado = await this.actualizar(codigo, (existente) =>
+      liberarCodigo(existente, usuarioId),
+    );
+
+    return resultado.isLeft() ? left(resultado.value) : right(true as const);
+  }
+
+  private actualizar(
+    codigo: string,
+    operacion: (existente: CodigoConReserva) => Either<DomainError, CodigoConReserva>,
+  ): Promise<Either<DomainError, CodigoConReserva>> {
+    return this.repo.manager.transaction(async (manager) => {
+      const repo = manager.getRepository(CodigoActivacionEntity);
+
+      const existente = await repo
+        .createQueryBuilder('activacion')
+        .addSelect('activacion.usuarioId')
+        .setLock('pessimistic_write')
+        .where('activacion.codigo = :codigo', { codigo })
+        .getOne();
+
+      if (!existente) {
+        return left(validacion('Código de activación no válido'));
+      }
+
+      const resultado = operacion(existente);
+
+      if (resultado.isLeft()) {
+        return left(resultado.value);
+      }
+
+      const actualizado = resultado.value;
+
+      if (
+        actualizado.estado !== existente.estado ||
+        actualizado.usuarioId !== existente.usuarioId
+      ) {
+        await repo.update(
+          { codigo },
+          {
+            estado: actualizado.estado,
+            usuarioId: actualizado.usuarioId,
+          },
+        );
+      }
+
+      return right(actualizado);
+    });
   }
 }
