@@ -21,4 +21,16 @@ export class CodigosActivacionService {
   listar(gestorId: string): Promise<CodigoActivacion[]> {
     return this.codigos.listarDe(gestorId);
   }
+
+  reservar(codigo: string, usuarioId: string) {
+    return this.codigos.reservar(codigo, usuarioId);
+  }
+
+  confirmar(codigo: string, usuarioId: string) {
+    return this.codigos.confirmar(codigo, usuarioId);
+  }
+
+  liberar(codigo: string, usuarioId: string) {
+    return this.codigos.liberar(codigo, usuarioId);
+  }
 }

@@ -14,6 +14,8 @@ import {
 } from '../domain/codigo-activacion.repository';
 import { CodigoActivacionEntity } from './codigo-activacion.entity';
 
+import { DomainError, Either, left, right, validacion } from '@app/comun';
+
 // Código de PostgreSQL para una restricción de unicidad incumplida.
 const DUPLICADO = '23505';
 
