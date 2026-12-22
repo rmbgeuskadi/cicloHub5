@@ -27,6 +27,15 @@
         "tsConfigPath": "apps/gestores/tsconfig.app.json"
       }
     },
+    "usuarios": {
+      "type": "application",
+      "root": "apps/usuarios",
+      "entryFile": "main",
+      "sourceRoot": "apps/usuarios/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/usuarios/tsconfig.app.json"
+      }
+    },
     "comun": {
       "type": "library",
       "root": "libs/comun",
