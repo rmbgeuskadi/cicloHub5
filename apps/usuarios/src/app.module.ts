@@ -10,6 +10,7 @@ import { UsuarioEntity } from './infrastructure/persistence/usuario.entity';
 import { UsuarioRepositoryTypeOrm } from './infrastructure/persistence/usuario.repository.typeorm';
 import { CifradorBcrypt } from './infrastructure/adapters/cifrador.bcrypt';
 import { CodigoActivacionAdapter } from './infrastructure/adapters/codigo-activacion.adapter';
+import { UsuariosController } from './presentation/controllers/usuarios.controller';
 
 @Module({
   imports: [
@@ -28,7 +29,7 @@ import { CodigoActivacionAdapter } from './infrastructure/adapters/codigo-activa
     }),
     TypeOrmModule.forFeature([UsuarioEntity]),
   ],
-
+  controllers: [UsuariosController],
   providers: [
     {
       provide: UsuarioRepository,
