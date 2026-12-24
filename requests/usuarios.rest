@@ -1,0 +1,81 @@
+@gestores = http://localhost:3003
+@gateway = http://localhost:3000
+@codigo1 = {{generarCodigo1.response.body.$.codigo}}
+@codigo2 = {{generarCodigo2.response.body.$.codigo}}
+
+### Generar un código de activación (requiere sesión de gestor)
+# @name generarCodigo1
+POST {{gestores}}/codigos-activacion
+
+### Registro correcto: responde 201
+POST {{gateway}}/usuarios/registro
+Content-Type: application/json
+
+{
+  "codigoActivacion": "{{codigo1}}",
+  "nombre": "Lucía",
+  "apellidos": "Olmos Martínez",
+  "email": "lucia@example.com",
+  "telefono": "600123456",
+  "fechaNacimiento": "1998-05-15",
+  "contrasena": "Clave-segura-2026",
+  "consentimiento": true
+}
+
+### Reutilizar un código con otro email: responde 409
+POST {{gateway}}/usuarios/registro
+Content-Type: application/json
+
+{
+  "codigoActivacion": "{{codigo1}}",
+  "nombre": "María",
+  "apellidos": "García López",
+  "email": "maria@example.com",
+  "telefono": "600123457",
+  "fechaNacimiento": "1999-06-15",
+  "contrasena": "Clave-segura-2026",
+  "consentimiento": true
+}
+
+### Generar un segundo código de activación
+# @name generarCodigo2
+POST {{gestores}}/codigos-activacion
+
+### Email duplicado con otro código: responde 409
+POST {{gateway}}/usuarios/registro
+Content-Type: application/json
+
+{
+  "codigoActivacion": "{{codigo2}}",
+  "nombre": "Lucía",
+  "apellidos": "Olmos Martínez",
+  "email": "lucia@example.com",
+  "telefono": "600123456",
+  "fechaNacimiento": "1998-05-15",
+  "contrasena": "Clave-segura-2026",
+  "consentimiento": true
+}
+
+### Código inexistente: responde 400
+POST {{gateway}}/usuarios/registro
+Content-Type: application/json
+
+{
+  "codigoActivacion": "ZZZZZZZZZZ",
+  "nombre": "Ana",
+  "apellidos": "García López",
+  "email": "ana@example.com",
+  "telefono": "600123458",
+  "fechaNacimiento": "2000-06-15",
+  "contrasena": "Clave-segura-2026",
+  "consentimiento": true
+}
+
+### Datos inválidos: responde 400
+POST {{gateway}}/usuarios/registro
+Content-Type: application/json
+
+{}
+
+### Consultar el estado de los códigos
+GET {{gestores}}/codigos-activacion
