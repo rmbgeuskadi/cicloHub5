@@ -4,9 +4,10 @@
   "private": true,
   "description": "CicloHub: plataforma SaaS de gestión de préstamos de bicicletas",
   "scripts": {
-    "build": "nest build api-gateway && nest build gestores",
+    "build": "nest build api-gateway && nest build gestores && nest build usuarios",
     "start": "nest start api-gateway --watch",
     "start:gestores": "nest start gestores --watch",
+    "start:usuarios": "nest start usuarios --watch",
     "start:prod": "node dist/apps/api-gateway/main.js",
     "test": "jest",
     "test:integration": "jest --config jest.integration.config.js --runInBand",
