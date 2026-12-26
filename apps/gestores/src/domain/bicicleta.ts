@@ -1,4 +1,4 @@
-import { DomainError, Either, left, right, validacion } from '@app/comun';
+import { DomainError, Either, left, right, validacion, conflicto, noEncontrado } from '@app/comun';
 
 export type EstadoBicicleta = 'DISPONIBLE';
 
@@ -9,19 +9,41 @@ export interface DatosBicicleta {
   fechaAlta: string;
 }
 
+export interface UbicacionBicicleta {
+  estacionId: string;
+  anclaje: number;
+}
+
 // Cada cambio de la bicicleta deja un evento: nunca se borran ni se modifican.
-export interface EventoBicicleta {
-  tipo: 'ALTA';
+export interface EventoBicicletaBase {
   estado: EstadoBicicleta;
   fecha: Date;
 }
+
+export interface EventoAltaBicicleta extends EventoBicicletaBase {
+  tipo: 'ALTA';
+}
+
+export interface EventoAsignacionEstacion extends EventoBicicletaBase {
+  tipo: 'ASIGNACION_ESTACION';
+  ubicacion: UbicacionBicicleta;
+}
+
+export type EventoBicicleta = EventoAltaBicicleta | EventoAsignacionEstacion;
 
 export interface Bicicleta extends DatosBicicleta {
   id: string;
   // Gestor propietario: cada gestor solo ve y gestiona las suyas.
   gestorId: string;
   estado: EstadoBicicleta;
+  ubicacionActual: UbicacionBicicleta | null;
   historial: EventoBicicleta[];
+}
+
+export interface EstacionParaAsignacion {
+  id: string;
+  gestorId: string;
+  capacidad: number;
 }
 
 export const MAX_CODIGO = 30;
@@ -66,8 +88,58 @@ export function darDeAlta(
     gestorId,
     ...datos,
     estado: 'DISPONIBLE',
+    ubicacionActual: null,
     historial: [{ tipo: 'ALTA', estado: 'DISPONIBLE', fecha: ahora }],
   };
+}
+
+export function asignarAEstacion(
+  bicicleta: Bicicleta,
+  estacion: EstacionParaAsignacion,
+  anclajesOcupados: number[],
+  ahora: Date = new Date(),
+): Either<DomainError, Bicicleta> {
+  if (bicicleta.gestorId !== estacion.gestorId) {
+    return left(noEncontrado('Estación no encontrada'));
+  }
+
+  if (bicicleta.estado !== 'DISPONIBLE') {
+    return left(conflicto('La bicicleta no está disponible'));
+  }
+
+  if (bicicleta.ubicacionActual?.estacionId === estacion.id) {
+    return right(bicicleta);
+  }
+
+  const ocupados = new Set(anclajesOcupados);
+  let anclaje = 1;
+
+  while (anclaje <= estacion.capacidad && ocupados.has(anclaje)) {
+    anclaje++;
+  }
+
+  if (anclaje > estacion.capacidad) {
+    return left(conflicto('La estación está llena'));
+  }
+
+  const ubicacion: UbicacionBicicleta = {
+    estacionId: estacion.id,
+    anclaje,
+  };
+
+  return right<Bicicleta>({
+    ...bicicleta,
+    ubicacionActual: ubicacion,
+    historial: [
+      ...bicicleta.historial,
+      {
+        tipo: 'ASIGNACION_ESTACION',
+        estado: bicicleta.estado,
+        fecha: ahora,
+        ubicacion,
+      },
+    ],
+  });
 }
 
 function esFechaValida(valor: string, ahora: Date): boolean {

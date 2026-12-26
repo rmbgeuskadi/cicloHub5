@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Collection, MongoServerError } from 'mongodb';
-import { Bicicleta, EstadoBicicleta, EventoBicicleta } from '../domain/bicicleta';
+import {
+  Bicicleta,
+  EstadoBicicleta,
+  EventoBicicleta,
+  UbicacionBicicleta,
+} from '../domain/bicicleta';
 import { BicicletaRepository } from '../domain/bicicleta.repository';
 import { ConexionMongo } from './conexion.mongo';
 
@@ -14,6 +19,7 @@ interface DocumentoBicicleta {
   modelo: string;
   fechaAlta: string;
   estado: EstadoBicicleta;
+  ubicacionActual?: UbicacionBicicleta | null;
   historial: EventoBicicleta[];
 }
 
@@ -39,7 +45,11 @@ export class BicicletaRepositoryMongo extends BicicletaRepository {
   async listarDe(gestorId: string): Promise<Bicicleta[]> {
     const coleccion = await this.coleccion();
     const documentos = await coleccion.find({ gestorId }).sort({ codigo: 1 }).toArray();
-    return documentos.map(({ _id, ...resto }) => ({ id: _id, ...resto }));
+    return documentos.map(({ _id, ubicacionActual, ...resto }) => ({
+      id: _id,
+      ...resto,
+      ubicacionActual: ubicacionActual ?? null,
+    }));
   }
 
   // El código es único dentro de cada gestor. El índice se crea la primera vez que se usa.
