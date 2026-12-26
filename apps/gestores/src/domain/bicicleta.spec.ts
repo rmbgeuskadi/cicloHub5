@@ -1,4 +1,4 @@
-import { darDeAlta, validarBicicleta } from './bicicleta';
+import { darDeAlta, validarBicicleta, asignarAEstacion } from './bicicleta';
 
 const ahora = new Date('2026-12-15T12:00:00Z');
 const valida = { codigo: 'bici-001', modelo: '  Urbana 7V  ', fechaAlta: '2026-12-01' };
@@ -50,5 +50,104 @@ describe('Alta de la bicicleta', () => {
 
     expect(bicicleta).toMatchObject({ id: 'b1', gestorId: 'g1', estado: 'DISPONIBLE', ...datos });
     expect(bicicleta.historial).toEqual([{ tipo: 'ALTA', estado: 'DISPONIBLE', fecha: ahora }]);
+  });
+});
+
+describe('Asignación de bicicleta a estación', () => {
+  const fechaAlta = new Date('2026-12-20T10:00:00Z');
+  const fechaAsignacion = new Date('2026-12-26T10:00:00Z');
+
+  const bicicleta = darDeAlta(
+    'bicicleta-1',
+    'gestor-1',
+    {
+      codigo: 'B001',
+      modelo: 'Bicicleta urbana',
+      fechaAlta: '2026-12-20',
+    },
+    fechaAlta,
+  );
+
+  const estacion = {
+    id: 'estacion-1',
+    gestorId: 'gestor-1',
+    capacidad: 3,
+  };
+
+  it('asigna una bicicleta disponible a una estación vacía', () => {
+    const resultado = asignarAEstacion(bicicleta, estacion, [], fechaAsignacion);
+
+    expect(resultado.isRight()).toBe(true);
+    expect(resultado.value).toMatchObject({
+      estado: 'DISPONIBLE',
+      ubicacionActual: {
+        estacionId: 'estacion-1',
+        anclaje: 1,
+      },
+    });
+  });
+
+  it('asigna la bicicleta cuando queda un único anclaje libre', () => {
+    const resultado = asignarAEstacion(bicicleta, estacion, [1, 2], fechaAsignacion);
+
+    expect(resultado.isRight()).toBe(true);
+    expect(resultado.value).toMatchObject({
+      ubicacionActual: {
+        estacionId: 'estacion-1',
+        anclaje: 3,
+      },
+    });
+  });
+
+  it('rechaza la asignación cuando la estación está llena', () => {
+    const resultado = asignarAEstacion(bicicleta, estacion, [1, 2, 3], fechaAsignacion);
+
+    expect(resultado.isLeft()).toBe(true);
+    expect(resultado.value).toMatchObject({
+      tipo: 'CONFLICTO',
+      mensaje: 'La estación está llena',
+    });
+  });
+
+  it('añade la asignación al historial conservando el evento de alta', () => {
+    const resultado = asignarAEstacion(bicicleta, estacion, [], fechaAsignacion);
+
+    expect(resultado.isRight()).toBe(true);
+    expect(resultado.value).toMatchObject({
+      historial: [
+        {
+          tipo: 'ALTA',
+          estado: 'DISPONIBLE',
+          fecha: fechaAlta,
+        },
+        {
+          tipo: 'ASIGNACION_ESTACION',
+          estado: 'DISPONIBLE',
+          fecha: fechaAsignacion,
+          ubicacion: {
+            estacionId: 'estacion-1',
+            anclaje: 1,
+          },
+        },
+      ],
+    });
+  });
+
+  it('rechaza la asignación a una estación de otro gestor', () => {
+    const otraEstacion = {
+      ...estacion,
+      gestorId: 'gestor-2',
+    };
+
+    const resultado = asignarAEstacion(bicicleta, otraEstacion, [], fechaAsignacion);
+
+    expect(resultado.isLeft()).toBe(true);
+  });
+
+  it('no modifica la bicicleta original durante la asignación', () => {
+    asignarAEstacion(bicicleta, estacion, [], fechaAsignacion);
+
+    expect(bicicleta.ubicacionActual).toBeNull();
+    expect(bicicleta.historial).toHaveLength(1);
   });
 });
