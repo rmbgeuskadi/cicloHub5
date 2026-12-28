@@ -31,6 +31,8 @@ import { CodigoActivacionRepository } from './domain/codigo-activacion.repositor
 import { CodigoActivacionEntity } from './infrastructure/codigo-activacion.entity';
 import { CodigoActivacionRepositoryTypeOrm } from './infrastructure/codigo-activacion.repository.typeorm';
 import { CodigosActivacionController } from './infrastructure/codigos-activacion.controller';
+import { CodigosActivacionInternoController } from './infrastructure/codigos-activacion-interno.controller';
+import { ServicioInternoGuard } from './infrastructure/servicio-interno.guard';
 
 @Module({
   imports: [
@@ -57,6 +59,7 @@ import { CodigosActivacionController } from './infrastructure/codigos-activacion
     SesionController,
     EstacionesController,
     CodigosActivacionController,
+    CodigosActivacionInternoController,
   ],
   providers: [
     CodigosActivacionService,
@@ -73,6 +76,7 @@ import { CodigosActivacionController } from './infrastructure/codigos-activacion
     SesionGuard,
     { provide: Tokens, useClass: TokensJwt },
     { provide: ControlIntentos, useFactory: () => new ControlIntentos() },
+    ServicioInternoGuard,
   ],
 })
 export class AppModule {}

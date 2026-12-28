@@ -26,6 +26,18 @@ class CodigosEnMemoria extends CodigoActivacionRepository {
   async listarDe(gestorId: string) {
     return this.guardados.filter((c) => c.gestorId === gestorId);
   }
+
+  async reservar(): Promise<never> {
+    throw new Error('Método no implementado en este repositorio de pruebas');
+  }
+
+  async confirmar(): Promise<never> {
+    throw new Error('Método no implementado en este repositorio de pruebas');
+  }
+
+  async liberar(): Promise<never> {
+    throw new Error('Método no implementado en este repositorio de pruebas');
+  }
 }
 
 describe('API /codigos-activacion', () => {
