@@ -1,13 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Tokens, TokensJwt, SesionGuard } from '@app/comun';
 import request from 'supertest';
 import { BicicletasService } from '../application/bicicletas.service';
 import { Bicicleta, EventoAsignacionEstacion } from '../domain/bicicleta';
 import { BicicletaRepository } from '../domain/bicicleta.repository';
-import { Tokens } from '../domain/tokens';
 import { BicicletasController } from './bicicletas.controller';
-import { SesionGuard } from './sesion.guard';
-import { TokensJwt } from './tokens.jwt';
 
 class BicicletasEnMemoria extends BicicletaRepository {
   readonly guardadas: Bicicleta[] = [];

@@ -1,15 +1,13 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Tokens, TokensJwt, SesionGuard } from '@app/comun';
 import request from 'supertest';
 import { EstacionesService } from '../application/estaciones.service';
 import { Estacion } from '../domain/estacion';
 import { EstacionRepository } from '../domain/estacion.repository';
 import { Plan } from '../domain/plan';
 import { PlanRepository } from '../domain/plan.repository';
-import { Tokens } from '../domain/tokens';
 import { EstacionesController } from './estaciones.controller';
-import { SesionGuard } from './sesion.guard';
-import { TokensJwt } from './tokens.jwt';
 
 class EstacionesEnMemoria extends EstacionRepository {
   readonly guardadas: Estacion[] = [];

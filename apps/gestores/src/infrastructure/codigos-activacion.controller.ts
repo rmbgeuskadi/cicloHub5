@@ -1,7 +1,6 @@
-import { aHttp } from '@app/comun';
+import { PeticionConSesion, SesionGuard, aHttp } from '@app/comun';
 import { Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { CodigosActivacionService } from '../application/codigos-activacion.service';
-import { PeticionConSesion, SesionGuard } from './sesion.guard';
 
 // El gestor sale siempre de la sesión: nadie puede generar ni ver códigos de otro.
 @Controller('codigos-activacion')

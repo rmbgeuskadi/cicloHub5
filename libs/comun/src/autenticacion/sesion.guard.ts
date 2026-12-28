@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
-import { Tokens } from '../domain/tokens';
+import { Tokens } from './tokens';
 
 export const COOKIE_SESION = 'sesion';
 

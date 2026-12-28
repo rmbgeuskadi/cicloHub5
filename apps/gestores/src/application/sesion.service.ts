@@ -1,11 +1,18 @@
-import { demasiadosIntentos, DomainError, Either, left, noAutorizado, right } from '@app/comun';
+import {
+  demasiadosIntentos,
+  DomainError,
+  Either,
+  left,
+  noAutorizado,
+  right,
+  Tokens,
+} from '@app/comun';
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Cifrador } from '../domain/cifrador';
 import { ControlIntentos } from '../domain/control-intentos';
 import { Gestor } from '../domain/gestor';
 import { GestorRepository } from '../domain/gestor.repository';
-import { Tokens } from '../domain/tokens';
 
 // El mismo mensaje en todos los casos, para no revelar qué correos existen.
 const NO_VALIDAS = 'Credenciales no válidas';

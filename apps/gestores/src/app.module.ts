@@ -10,7 +10,7 @@ import { Correo } from './domain/correo';
 import { EstacionRepository } from './domain/estacion.repository';
 import { GestorRepository } from './domain/gestor.repository';
 import { PlanRepository } from './domain/plan.repository';
-import { Tokens } from './domain/tokens';
+import { Tokens, SesionGuard, TokensJwt } from '@app/comun';
 import { CifradorBcrypt } from './infrastructure/cifrador.bcrypt';
 import { CorreoSmtp } from './infrastructure/correo.smtp';
 import { EstacionEntity } from './infrastructure/estacion.entity';
@@ -23,18 +23,15 @@ import { PlanEntity } from './infrastructure/plan.entity';
 import { PlanRepositoryTypeOrm } from './infrastructure/plan.repository.typeorm';
 import { PlanesController } from './infrastructure/planes.controller';
 import { SesionController } from './infrastructure/sesion.controller';
-import { SesionGuard } from './infrastructure/sesion.guard';
-import { TokensJwt } from './infrastructure/tokens.jwt';
-import { BicicletasModule } from './bicicletas.module';
 import { CodigosActivacionService } from './application/codigos-activacion.service';
 import { CodigoActivacionRepository } from './domain/codigo-activacion.repository';
 import { CodigoActivacionEntity } from './infrastructure/codigo-activacion.entity';
 import { CodigoActivacionRepositoryTypeOrm } from './infrastructure/codigo-activacion.repository.typeorm';
 import { CodigosActivacionController } from './infrastructure/codigos-activacion.controller';
+import { BicicletasProxyController } from './infrastructure/bicicletas.proxy.controller';
 
 @Module({
   imports: [
-    BicicletasModule,
     TypeOrmModule.forRootAsync({
       useFactory: () => ({
         type: 'postgres',
@@ -57,6 +54,7 @@ import { CodigosActivacionController } from './infrastructure/codigos-activacion
     SesionController,
     EstacionesController,
     CodigosActivacionController,
+    BicicletasProxyController,
   ],
   providers: [
     CodigosActivacionService,
