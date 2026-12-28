@@ -5,6 +5,7 @@ import {
   EstadoBicicleta,
   EventoBicicleta,
   UbicacionBicicleta,
+  EventoAsignacionEstacion,
 } from '../domain/bicicleta';
 import { BicicletaRepository } from '../domain/bicicleta.repository';
 import { ConexionMongo } from './conexion.mongo';
@@ -25,7 +26,7 @@ interface DocumentoBicicleta {
 
 @Injectable()
 export class BicicletaRepositoryMongo extends BicicletaRepository {
-  private indices?: Promise<string>;
+  private indices?: Promise<string[]>;
 
   constructor(private readonly conexion: ConexionMongo) {
     super();
@@ -52,15 +53,107 @@ export class BicicletaRepositoryMongo extends BicicletaRepository {
     }));
   }
 
+  async buscarPorId(gestorId: string, id: string): Promise<Bicicleta | null> {
+    const coleccion = await this.coleccion();
+
+    const documento = await coleccion.findOne({
+      _id: id,
+      gestorId,
+    });
+
+    if (!documento) {
+      return null;
+    }
+
+    const { _id, ubicacionActual, ...resto } = documento;
+
+    return {
+      id: _id,
+      ...resto,
+      ubicacionActual: ubicacionActual ?? null,
+    };
+  }
+
+  async anclajesOcupados(gestorId: string, estacionId: string): Promise<number[]> {
+    const coleccion = await this.coleccion();
+
+    const documentos = await coleccion
+      .find({
+        gestorId,
+        'ubicacionActual.estacionId': estacionId,
+      })
+      .toArray();
+
+    return documentos.flatMap((documento) =>
+      documento.ubicacionActual ? [documento.ubicacionActual.anclaje] : [],
+    );
+  }
+
+  async guardarAsignacion(
+    bicicletaAnterior: Bicicleta,
+    evento: EventoAsignacionEstacion,
+  ): Promise<boolean> {
+    const coleccion = await this.coleccion();
+
+    const ubicacionAnterior = bicicletaAnterior.ubicacionActual;
+
+    const filtroUbicacion = ubicacionAnterior
+      ? {
+          'ubicacionActual.estacionId': ubicacionAnterior.estacionId,
+          'ubicacionActual.anclaje': ubicacionAnterior.anclaje,
+        }
+      : {
+          ubicacionActual: null,
+        };
+
+    try {
+      const resultado = await coleccion.updateOne(
+        {
+          _id: bicicletaAnterior.id,
+          gestorId: bicicletaAnterior.gestorId,
+          estado: 'DISPONIBLE',
+          ...filtroUbicacion,
+        },
+        {
+          $set: {
+            ubicacionActual: evento.ubicacion,
+          },
+          $push: {
+            historial: evento,
+          },
+        },
+      );
+
+      return resultado.matchedCount === 1;
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === 11000) {
+        return false;
+      }
+
+      throw error;
+    }
+  }
+
   // El código es único dentro de cada gestor. El índice se crea la primera vez que se usa.
   private async coleccion(): Promise<Collection<DocumentoBicicleta>> {
     const coleccion = this.conexion.bd.collection<DocumentoBicicleta>('bicicletas');
-    this.indices ??= coleccion
-      .createIndex({ gestorId: 1, codigo: 1 }, { unique: true })
-      .catch((error: unknown) => {
-        this.indices = undefined;
-        throw error;
-      });
+    this.indices ??= Promise.all([
+      coleccion.createIndex({ gestorId: 1, codigo: 1 }, { unique: true }),
+      coleccion.createIndex(
+        {
+          gestorId: 1,
+          'ubicacionActual.estacionId': 1,
+          'ubicacionActual.anclaje': 1,
+        },
+        {
+          unique: true,
+          partialFilterExpression: {
+            'ubicacionActual.estacionId': { $type: 'string' },
+            'ubicacionActual.anclaje': { $type: 'number' },
+          },
+        },
+      ),
+    ]);
     await this.indices;
     return coleccion;
   }

@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { BicicletasService } from '../application/bicicletas.service';
-import { Bicicleta } from '../domain/bicicleta';
+import { Bicicleta, EventoAsignacionEstacion } from '../domain/bicicleta';
 import { BicicletaRepository } from '../domain/bicicleta.repository';
 import { Tokens } from '../domain/tokens';
 import { BicicletasController } from './bicicletas.controller';
@@ -22,6 +22,56 @@ class BicicletasEnMemoria extends BicicletaRepository {
 
   async listarDe(gestorId: string) {
     return this.guardadas.filter((b) => b.gestorId === gestorId);
+  }
+
+  async buscarPorId(gestorId: string, id: string): Promise<Bicicleta | null> {
+    return (
+      this.guardadas.find((bicicleta) => bicicleta.id === id && bicicleta.gestorId === gestorId) ??
+      null
+    );
+  }
+
+  async anclajesOcupados(gestorId: string, estacionId: string): Promise<number[]> {
+    return this.guardadas.flatMap((bicicleta) =>
+      bicicleta.gestorId === gestorId && bicicleta.ubicacionActual?.estacionId === estacionId
+        ? [bicicleta.ubicacionActual.anclaje]
+        : [],
+    );
+  }
+
+  async guardarAsignacion(
+    bicicletaAnterior: Bicicleta,
+    evento: EventoAsignacionEstacion,
+  ): Promise<boolean> {
+    const bicicleta = await this.buscarPorId(bicicletaAnterior.gestorId, bicicletaAnterior.id);
+
+    if (!bicicleta || bicicleta.estado !== 'DISPONIBLE') {
+      return false;
+    }
+
+    if (
+      bicicleta.ubicacionActual?.estacionId !== bicicletaAnterior.ubicacionActual?.estacionId ||
+      bicicleta.ubicacionActual?.anclaje !== bicicletaAnterior.ubicacionActual?.anclaje
+    ) {
+      return false;
+    }
+
+    const ocupado = this.guardadas.some(
+      (otra) =>
+        otra.id !== bicicleta.id &&
+        otra.gestorId === bicicleta.gestorId &&
+        otra.ubicacionActual?.estacionId === evento.ubicacion.estacionId &&
+        otra.ubicacionActual?.anclaje === evento.ubicacion.anclaje,
+    );
+
+    if (ocupado) {
+      return false;
+    }
+
+    bicicleta.ubicacionActual = evento.ubicacion;
+    bicicleta.historial.push(evento);
+
+    return true;
   }
 }
 
