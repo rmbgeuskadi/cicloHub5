@@ -5,6 +5,9 @@ import { BicicletaRepository } from './domain/bicicleta.repository';
 import { BicicletaRepositoryMongo } from './infrastructure/bicicleta.repository.mongo';
 import { BicicletasController } from './infrastructure/bicicletas.controller';
 import { ConexionMongo } from './infrastructure/conexion.mongo';
+import { AsignarBicicletaService } from './application/asignar-bicicleta.service';
+import { EstacionesProyeccionMongo } from './infrastructure/estaciones.proyeccion.mongo';
+import { EstacionesPort } from './domain/estaciones.port';
 
 // Las bicicletas viven en MongoDB; el resto del servicio, en PostgreSQL.
 @Module({
@@ -15,6 +18,12 @@ import { ConexionMongo } from './infrastructure/conexion.mongo';
     SesionGuard,
     { provide: Tokens, useClass: TokensJwt },
     { provide: BicicletaRepository, useClass: BicicletaRepositoryMongo },
+    AsignarBicicletaService,
+    EstacionesProyeccionMongo,
+    {
+      provide: EstacionesPort,
+      useExisting: EstacionesProyeccionMongo,
+    },
   ],
 })
 export class BicicletasModule {}
