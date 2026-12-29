@@ -35,6 +35,8 @@ import { OcupacionEstacionEntity } from './infrastructure/ocupacion-estacion.ent
 import { OcupacionEstacionRepository } from './domain/ocupacion-estacion.repository';
 import { OcupacionEstacionRepositoryTypeOrm } from './infrastructure/ocupacion-estacion.repository.typeorm';
 import { BicicletasEventosController } from './infrastructure/bicicletas.eventos.controller';
+import { CodigosActivacionInternoController } from './infrastructure/codigos-activacion-interno.controller';
+import { ServicioInternoGuard } from './infrastructure/servicio-interno.guard';
 
 @Module({
   imports: [
@@ -74,6 +76,7 @@ import { BicicletasEventosController } from './infrastructure/bicicletas.eventos
     CodigosActivacionController,
     BicicletasProxyController,
     BicicletasEventosController,
+    CodigosActivacionInternoController,
   ],
   providers: [
     CodigosActivacionService,
@@ -98,6 +101,7 @@ import { BicicletasEventosController } from './infrastructure/bicicletas.eventos
       provide: OcupacionEstacionRepository,
       useClass: OcupacionEstacionRepositoryTypeOrm,
     },
+    ServicioInternoGuard,
   ],
 })
 export class AppModule {}

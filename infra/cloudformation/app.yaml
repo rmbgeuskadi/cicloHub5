@@ -1,0 +1,235 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  CicloHub - Capa 2 (Aplicacion y observabilidad): Cluster Amazon ECS con AWS Fargate
+  para el API Gateway, logs y dashboard en CloudWatch y alertas de CPU por Amazon SNS.
+
+Parameters:
+  NetworkStackName:
+    Description: Nombre de la pila CloudFormation de red (Capa 1)
+    Type: String
+    Default: ciclohub-network
+
+  EnvironmentName:
+    Description: Nombre del entorno de despliegue
+    Type: String
+    Default: sandbox
+    AllowedPattern: '^[a-z0-9-]+$'
+
+  ApiGatewayImage:
+    Description: URI completa con tag inmutable de la imagen del API Gateway en ECR
+    Type: String
+
+  LabRoleArn:
+    Description: ARN del rol IAM de ejecucion y tarea (LabRole en AWS Academy)
+    Type: String
+
+  ApiGatewayPort:
+    Description: Puerto HTTP del contenedor api-gateway
+    Type: Number
+    Default: 3000
+
+  DesiredCount:
+    Description: Numero de replicas de la tarea en ECS Fargate
+    Type: Number
+    Default: 1
+    MinValue: 1
+    MaxValue: 4
+
+  AlertEmail:
+    Description: Correo electronico opcional para recibir alertas de CloudWatch via SNS
+    Type: String
+    Default: ''
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
+
+Resources:
+  EcsCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub 'ciclohub-${EnvironmentName}-cluster'
+      ClusterSettings:
+        - Name: containerInsights
+          Value: enabled
+      Tags:
+        - Key: Project
+          Value: ciclohub
+
+  ApiGatewayLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/ecs/ciclohub-${EnvironmentName}/api-gateway'
+      RetentionInDays: 7
+      Tags:
+        - Key: Project
+          Value: ciclohub
+
+  ApiGatewayTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub 'ciclohub-${EnvironmentName}-api-gateway'
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !Ref LabRoleArn
+      TaskRoleArn: !Ref LabRoleArn
+      ContainerDefinitions:
+        - Name: api-gateway
+          Image: !Ref ApiGatewayImage
+          Essential: true
+          PortMappings:
+            - ContainerPort: !Ref ApiGatewayPort
+              Protocol: tcp
+          Environment:
+            - Name: PORT
+              Value: !Sub '${ApiGatewayPort}'
+            - Name: NODE_ENV
+              Value: production
+          HealthCheck:
+            Command:
+              - CMD-SHELL
+              - !Sub >-
+                node -e "fetch('http://127.0.0.1:${ApiGatewayPort}/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+            Interval: 15
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 10
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref ApiGatewayLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: api-gateway
+      Tags:
+        - Key: Project
+          Value: ciclohub
+
+  ApiGatewayService:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: !Sub 'ciclohub-${EnvironmentName}-api-gateway'
+      Cluster: !Ref EcsCluster
+      TaskDefinition: !Ref ApiGatewayTaskDefinition
+      DesiredCount: !Ref DesiredCount
+      LaunchType: FARGATE
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 100
+        MaximumPercent: 200
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          SecurityGroups:
+            - Fn::ImportValue: !Sub '${NetworkStackName}-AppSecurityGroup'
+          Subnets:
+            - Fn::ImportValue: !Sub '${NetworkStackName}-PublicSubnetA'
+            - Fn::ImportValue: !Sub '${NetworkStackName}-PublicSubnetB'
+      Tags:
+        - Key: Project
+          Value: ciclohub
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub 'ciclohub-${EnvironmentName}-alerts'
+      DisplayName: !Sub 'Alertas CicloHub (${EnvironmentName})'
+      Tags:
+        - Key: Project
+          Value: ciclohub
+
+  AlertsEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  HighCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'ciclohub-${EnvironmentName}-api-gateway-cpu-alta'
+      AlarmDescription: Alerta cuando el uso medio de CPU del servicio ECS supera el 70% durante 2 minutos
+      Namespace: AWS/ECS
+      MetricName: CPUUtilization
+      Dimensions:
+        - Name: ClusterName
+          Value: !Ref EcsCluster
+        - Name: ServiceName
+          Value: !GetAtt ApiGatewayService.Name
+      Statistic: Average
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 70
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlertsTopic
+
+  MonitoringDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub 'ciclohub-${EnvironmentName}-dashboard'
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "API Gateway - Uso de CPU (%)",
+                "region": "${AWS::Region}",
+                "period": 60,
+                "stat": "Average",
+                "metrics": [
+                  ["AWS/ECS", "CPUUtilization", "ClusterName", "${EcsCluster}", "ServiceName", "${ApiGatewayService.Name}"]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "API Gateway - Uso de Memoria (%)",
+                "region": "${AWS::Region}",
+                "period": 60,
+                "stat": "Average",
+                "metrics": [
+                  ["AWS/ECS", "MemoryUtilization", "ClusterName", "${EcsCluster}", "ServiceName", "${ApiGatewayService.Name}"]
+                ]
+              }
+            }
+          ]
+        }
+
+Outputs:
+  ClusterName:
+    Description: Nombre del cluster Amazon ECS
+    Value: !Ref EcsCluster
+
+  ServiceName:
+    Description: Nombre del servicio ECS del API Gateway
+    Value: !GetAtt ApiGatewayService.Name
+
+  LogGroupName:
+    Description: Grupo de logs de CloudWatch del API Gateway
+    Value: !Ref ApiGatewayLogGroup
+
+  DashboardName:
+    Description: Nombre del panel de monitorizacion en CloudWatch
+    Value: !Ref MonitoringDashboard
+
+  AlertsTopicArn:
+    Description: ARN del tema SNS para alertas de CloudWatch
+    Value: !Ref AlertsTopic

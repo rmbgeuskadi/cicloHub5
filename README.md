@@ -29,18 +29,27 @@ Actualmente existen los siguientes componentes:
 
 - **API Gateway:** endpoint de comprobación `GET /health`.
 - **Gestores:** gestión de planes, gestores, sesiones, estaciones y códigos de activación.
+- **Usuarios:** registro de usuarios mediante los códigos de activación generados por los gestores.
 - **Bicicletas:** registro, consulta y asignación de bicicletas a estaciones, con histórico de eventos.
 
-Los microservicios utilizan **PostgresSQL** y **MongoDB** para la persistencia de datos y **RabbitMQ** para la comunicación asíncrona mediante eventos entre gestores y bicicletas.
+Los microservicios utilizan **PostgresSQL** y **MongoDB** para la persistencia de datos. La comunicación entre usuarios y gestores se realiza mediante HTTP, mientras que gestores y bicicletas se comunican mediante eventos asíncronos con **RabbitMQ**.
 
 ## Puesta en marcha
 
 ```bash
 git clone https://github.com/rmbgeuskadi/cicloHub5.git
 cd cicloHub5
-npm install          # instala dependencias y activa los hooks (Husky) automáticamente
+npm install
 cp .env.example .env # y ajusta los valores
-npm start            # arranca el gateway en modo desarrollo
+docker compose up -d --wait
+```
+
+Desde tres terminales independientes:
+
+```bash
+npm start                 # API Gateway: http://localhost:3000
+npm run start:gestores    # Gestores: http://localhost:3003
+npm run start:usuarios    # Usuarios: http://localhost:3004
 ```
 
 Los hooks se activan solos con `npm install`: formatean el código en cada commit
@@ -183,18 +192,75 @@ npm run sincronizar:ocupaciones
 
 Estos comandos deben ejecutarse con RabbitMQ y el microservicio receptor arrancados, sobre las bases de datos del mismo entorno y sin modificaciones concurrentes de los datos que se están sincronizando.
 
+### Códigos de activación
+
+| Método | Ruta                  | Qué hace                                                       |
+| ------ | --------------------- | -------------------------------------------------------------- |
+| `POST` | `/codigos-activacion` | Genera un código de activación asociado al gestor de la sesión |
+| `GET`  | `/codigos-activacion` | Lista los códigos de activación del gestor de la sesión        |
+
+Los códigos son de un solo uso y pueden encontrarse en estado `ACTIVO`, `RESERVADO` o `USADO`. Es necesario iniciar sesión como gestor para generarlos y consultarlos.
+
+## Microservicio de usuarios
+
+Con las bases de datos, el microservicio de gestores y el API Gateway arrancados:
+
+```bash
+npm run start:usuarios
+```
+
+El microservicio de usuarios escucha en el puerto 3004. Las peticiones de registro se realizan a través del API Gateway.
+
+| Método | Ruta                 | Qué hace                                                                    |
+| ------ | -------------------- | --------------------------------------------------------------------------- |
+| `POST` | `/usuarios/registro` | Registra un usuario mediante un código de activación válido (201, 400, 409) |
+
+URL: http://localhost:3000/usuarios/registro
+
+El registro comprueba los datos personales, la contraseña, el consentimiento, la disponibilidad del email y la validez del código de activación.
+El usuario queda asociado al gestor que generó el código.
+
+La contraseña se almacena mediante un hash bcrypt en PostgreSQL.
+El código de activación no puede reutilizarse tras completar el registro.
+
+### Configuración
+
+Variables de entorno necesarias para la comunicación entre microservicios:
+
+| Variable                 | Descripción                                              |
+| ------------------------ | -------------------------------------------------------- |
+| `GESTORES_URL`           | Dirección del microservicio de gestores                  |
+| `USUARIOS_URL`           | Dirección del microservicio de usuarios                  |
+| `USUARIOS_PORT`          | Puerto del microservicio de usuarios                     |
+| `INTERNAL_SERVICE_TOKEN` | Token compartido para autenticar las peticiones internas |
+
+El token interno se puede generar mediante:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+El token debe incluirse en `.env`, que no debe subirse al repositorio.
+
+### Pruebas de registro
+
+Las peticiones de ejemplo se encuentran en `requests/usuarios.rest`.
+
+Para las pruebas manuales de integración se utiliza una base de datos independiente (`ciclohub_test`), configurando la variable de entorno `POSTGRES_DB` antes de iniciar gestores y usuarios. De esta forma no se modifica la base de datos habitual.
+
 ## Comandos
 
 | Comando                           | Qué hace                                                          |
 | --------------------------------- | ----------------------------------------------------------------- |
 | `npm start`                       | Arranca el gateway y recarga al guardar                           |
 | `npm run start:gestores`          | Arranca el microservicio de gestores                              |
+| `npm run start:usuarios`          | Arranca el microservicio de usuarios                              |
+| `npm run start:bicicletas`        | Arranca el microservicio de bicicletas                            |
 | `npm run test:integration`        | Pruebas con la base de datos arrancada                            |
 | `npm test`                        | Ejecuta las pruebas con Jest                                      |
-| `npm run build`                   | Compila en `dist/`                                                |
+| `npm run build`                   | Compila el API Gateway y los microservicios en `dist/`            |
 | `npm run format`                  | Formatea el código con Prettier                                   |
 | `npm run format:check`            | Comprueba el formato, sin modificar                               |
-| `npm run start:bicicletas`        | Arranca el microservicio de bicicletas                            |
 | `npm run sincronizar:estaciones`  | Publica las estaciones existentes para sincronizar su proyección  |
 | `npm run sincronizar:ocupaciones` | Publica las asignaciones existentes para sincronizar la ocupación |
 
