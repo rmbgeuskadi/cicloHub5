@@ -25,8 +25,13 @@ docs/        Documentación por asignatura (se publica en GitHub Pages)
 
 ## Estado actual
 
-De momento existen un **API Gateway mínimo** con `GET /health` y las bases de datos **PostgreSQL** y
-**MongoDB** para desarrollo, y el primer microservicio, **gestores**, que permite definir el Plan Básico.
+Actualmente existen los siguientes componentes:
+
+- **API Gateway:** endpoint de comprobación `GET /health`.
+- **Gestores:** gestión de planes, gestores, sesiones, estaciones y códigos de activación.
+- **Bicicletas:** registro, consulta y asignación de bicicletas a estaciones, con histórico de eventos.
+
+Los microservicios utilizan **PostgresSQL** y **MongoDB** para la persistencia de datos y **RabbitMQ** para la comunicación asíncrona mediante eventos entre gestores y bicicletas.
 
 ## Puesta en marcha
 
@@ -54,10 +59,9 @@ docker ps                   # a los pocos segundos debe aparecer (healthy)
 docker rm -f api-gateway    # para borrarlo
 ```
 
-## Bases de datos
+## Infraestructura de desarrollo
 
-PostgreSQL y MongoDB se levantan con Docker Compose. Antes hay que tener el fichero `.env` (ver
-_Puesta en marcha_).
+PostgreSQL, MongoDB, RabbitMQ y Mailpit se levantan con Docker Compose. Antes hay que tener el fichero `.env` (ver _Puesta en marcha_).
 
 ```bash
 docker compose up -d --wait   # arranca y espera a que estén sanas
@@ -70,6 +74,10 @@ docker compose down -v        # las para y BORRA los datos
 | ------------- | ----------------- | ---------------------------------------------------------- |
 | PostgreSQL    | `localhost:5433`  | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`        |
 | MongoDB       | `localhost:27018` | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD` |
+
+RabbitMQ permite el intercambio de eventos entre los microservicios. Su configuración se establece mediante las variables `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER` y `RABBITMQ_PASSWORD` del fichero `.env`.
+
+En desarrollo, RabbitMQ está disponible en `localhost:5672` y su interfaz de administración en http://localhost:15672.
 
 ## Microservicio de gestores
 
@@ -104,18 +112,6 @@ Pantalla: http://localhost:3003/alta-gestor.html · Ejemplos: `requests/gestores
 Al dar de alta un gestor se le envía un enlace para crear su contraseña. En desarrollo no sale ningún
 correo: se ven en el buzón de pruebas, http://localhost:8025 (`docker compose up -d --wait`).
 
-### Bicicletas
-
-| Método | Ruta          | Qué hace                                                         |
-| ------ | ------------- | ---------------------------------------------------------------- |
-| `POST` | `/bicicletas` | Da de alta una bicicleta del gestor de la sesión (400, 401, 409) |
-| `GET`  | `/bicicletas` | Lista solo las bicicletas del gestor de la sesión                |
-
-Pantalla: http://localhost:3003/bicicletas.html (hay que iniciar sesión antes).
-
-Las bicicletas se guardan en **MongoDB** (código único por gestor), con su estado y su histórico de
-eventos. Modelo en `docs/arquitectura-datos/modelo-bicicletas.md`.
-
 ### Inicio de sesión del gestor
 
 | Método | Ruta      | Qué hace                                                     |
@@ -132,25 +128,75 @@ en `docs/calidad/revision-seguridad-login.md`.
 | ------ | ------------- | ------------------------------------------------------------------ |
 | `POST` | `/estaciones` | Registra una estación del gestor de la sesión (400, 401, 404, 409) |
 | `GET`  | `/estaciones` | Lista solo las estaciones del gestor de la sesión                  |
+| `GET`  | `/estaciones` | Lista las estaciones del gestor con sus anclajes libres y ocupados |
 
-Pantalla: http://localhost:3003/estaciones.html (hay que iniciar sesión antes). El mapa usa
-OpenStreetMap y su buscador Nominatim: el navegador les envía la dirección o las coordenadas que se
-buscan, solo cuando se pulsa «Buscar en el mapa» o se hace clic en el mapa.
+Pantalla: http://localhost:3003/estaciones.html (hay que iniciar sesión antes). El mapa usa OpenStreetMap y su buscador Nominatim: el navegador les envía la dirección o las coordenadas que se buscan, solo cuando se pulsa «Buscar en el mapa» o se hace clic en el mapa.
 
-La capacidad no puede superar los anclajes por estación del plan. Modelo en
-`docs/arquitectura-datos/modelo-estaciones.md`.
+La capacidad no puede superar los anclajes por estación del plan. Modelo en `docs/arquitectura-datos/modelo-estaciones.md`.
+
+La ocupación se actualiza mediante los eventos de asignación publicados por el microservicio de bicicletas. La consulta devuelve los atributos `anclajesOcupados` y `anclajesLibres`.
+
+## Microservicio de bicicletas
+
+Con la infraestructura de desarrollo arrancada:
+
+```bash
+npm run start:bicicletas # http://localhost:3005
+```
+
+El microservicio de bicicletas gestiona el registro, la consulta y la asignación de bicicletas a
+estaciones. Los endpoints también están disponibles a través del microservicio de gestores
+(`http://localhost:3003`) para mantener la compatibilidad con las pantallas existentes.
+
+| Método | Ruta                         | Qué hace                                                         |
+| ------ | ---------------------------- | ---------------------------------------------------------------- |
+| `POST` | `/bicicletas`                | Da de alta una bicicleta del gestor de la sesión                 |
+| `GET`  | `/bicicletas`                | Lista solo las bicicletas del gestor de la sesión                |
+| `POST` | `/bicicletas/:id/asignacion` | Asigna una bicicleta disponible a una estación con espacio libre |
+
+Pantalla de registro y consulta: http://localhost:3003/bicicletas.html (hay que iniciar sesión
+antes).
+
+Las bicicletas se almacenan en **MongoDB**, con su estado, ubicación actual e histórico de eventos.
+Cada bicicleta se asigna al primer anclaje libre de la estación seleccionada.
+
+La asignación se rechaza si la bicicleta o la estación no existen para el gestor de la sesión (404), si los datos son incorrectos (400) o si la estación está llena (409).
+
+Peticiones de ejemplo en `requests/bicicletas.rest`. Modelo de datos en
+`docs/arquitectura-datos/modelo-bicicletas.md`.
+
+### Comunicación mediante RabbitMQ
+
+Los microservicios intercambian los siguientes eventos:
+
+- `estacion.registrada`: gestores comunica el registro de una estación al microservicio de bicicletas.
+- `bicicleta.asignada`: bicicletas comunica una asignación para que gestores actualice la ocupación de la estación.
+
+Las estaciones se almacenan en PostgreSQL y el microservicio de bicicletas mantiene una proyección local en MongoDB para realizar las asignaciones.
+
+Para sincronizar datos existentes creados antes de incorporar la comunicación por eventos:
+
+```bash
+npm run sincronizar:estaciones
+npm run sincronizar:ocupaciones
+```
+
+Estos comandos deben ejecutarse con RabbitMQ y el microservicio receptor arrancados, sobre las bases de datos del mismo entorno y sin modificaciones concurrentes de los datos que se están sincronizando.
 
 ## Comandos
 
-| Comando                    | Qué hace                                |
-| -------------------------- | --------------------------------------- |
-| `npm start`                | Arranca el gateway y recarga al guardar |
-| `npm run start:gestores`   | Arranca el microservicio de gestores    |
-| `npm run test:integration` | Pruebas con la base de datos arrancada  |
-| `npm test`                 | Ejecuta las pruebas con Jest            |
-| `npm run build`            | Compila en `dist/`                      |
-| `npm run format`           | Formatea el código con Prettier         |
-| `npm run format:check`     | Comprueba el formato, sin modificar     |
+| Comando                           | Qué hace                                                          |
+| --------------------------------- | ----------------------------------------------------------------- |
+| `npm start`                       | Arranca el gateway y recarga al guardar                           |
+| `npm run start:gestores`          | Arranca el microservicio de gestores                              |
+| `npm run test:integration`        | Pruebas con la base de datos arrancada                            |
+| `npm test`                        | Ejecuta las pruebas con Jest                                      |
+| `npm run build`                   | Compila en `dist/`                                                |
+| `npm run format`                  | Formatea el código con Prettier                                   |
+| `npm run format:check`            | Comprueba el formato, sin modificar                               |
+| `npm run start:bicicletas`        | Arranca el microservicio de bicicletas                            |
+| `npm run sincronizar:estaciones`  | Publica las estaciones existentes para sincronizar su proyección  |
+| `npm run sincronizar:ocupaciones` | Publica las asignaciones existentes para sincronizar la ocupación |
 
 ## Integración y entrega continua
 
