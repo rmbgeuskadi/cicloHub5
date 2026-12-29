@@ -87,12 +87,30 @@ describe('API /bicicletas', () => {
   let repositorio: BicicletasEnMemoria;
   const cookies: Record<string, string> = {};
 
+  const buscarEstacion = jest.fn();
+  const publicarAsignacion = jest.fn();
+
+  const estacion = {
+    id: '0db4704c-8b2b-4556-81f3-a5d28d0ebc2c',
+    gestorId: 'g1',
+    capacidad: 1,
+  };
+
   beforeAll(() => {
     process.env.JWT_SECRET = 'secreto-solo-para-pruebas-de-32-caracteres';
   });
 
   beforeEach(async () => {
     repositorio = new BicicletasEnMemoria();
+
+    buscarEstacion
+      .mockReset()
+      .mockImplementation(async (gestorId: string, estacionId: string) =>
+        gestorId === estacion.gestorId && estacionId === estacion.id ? estacion : null,
+      );
+
+    publicarAsignacion.mockReset().mockResolvedValue(undefined);
+
     const modulo = await Test.createTestingModule({
       controllers: [BicicletasController],
       providers: [
@@ -113,8 +131,18 @@ describe('API /bicicletas', () => {
             publicarAsignacion: jest.fn().mockResolvedValue(undefined),
           },
         },
+        AsignarBicicletaService,
+        {
+          provide: EstacionesPort,
+          useValue: { buscarPorId: buscarEstacion },
+        },
+        {
+          provide: EventosBicicletaPort,
+          useValue: { publicarAsignacion },
+        },
       ],
     }).compile();
+
     app = modulo.createNestApplication();
     await app.init();
     // Las sesiones se preparan aquí para poder encadenar .expect() en las peticiones.
@@ -196,5 +224,117 @@ describe('API /bicicletas', () => {
       .send(bicicleta)
       .expect(401);
     await request(app.getHttpServer()).get('/bicicletas').set('Cookie', cookie).expect(401);
+  });
+
+  describe('Asignación de bicicletas a estaciones', () => {
+    const asignar = (gestorId: string, bicicletaId: string, estacionId: string) =>
+      request(app.getHttpServer())
+        .post(`/bicicletas/${bicicletaId}/asignacion`)
+        .set('Cookie', cookies[gestorId])
+        .send({ estacionId });
+
+    it('asigna una bicicleta a una estación con espacio disponible', async () => {
+      const alta = await registrar('g1', bicicleta).expect(201);
+
+      const respuesta = await asignar('g1', alta.body.id, estacion.id).expect(200);
+
+      expect(respuesta.body).toMatchObject({
+        id: alta.body.id,
+        estado: 'DISPONIBLE',
+        ubicacionActual: {
+          estacionId: estacion.id,
+          anclaje: 1,
+        },
+      });
+
+      expect(respuesta.body.historial).toHaveLength(2);
+
+      expect(respuesta.body.historial[1]).toMatchObject({
+        tipo: 'ASIGNACION_ESTACION',
+        estado: 'DISPONIBLE',
+        ubicacion: {
+          estacionId: estacion.id,
+          anclaje: 1,
+        },
+      });
+
+      expect(publicarAsignacion).toHaveBeenCalledTimes(1);
+
+      const listado = await request(app.getHttpServer())
+        .get('/bicicletas')
+        .set('Cookie', cookies.g1)
+        .expect(200);
+
+      expect(listado.body[0].ubicacionActual).toEqual({
+        estacionId: estacion.id,
+        anclaje: 1,
+      });
+    });
+
+    it('rechaza la asignación cuando la estación está llena', async () => {
+      const primera = await registrar('g1', bicicleta).expect(201);
+
+      const segunda = await registrar('g1', {
+        ...bicicleta,
+        codigo: 'BICI-002',
+      }).expect(201);
+
+      await asignar('g1', primera.body.id, estacion.id).expect(200);
+
+      const respuesta = await asignar('g1', segunda.body.id, estacion.id).expect(409);
+
+      expect(respuesta.body.message).toBe('La estación está llena');
+
+      const listado = await request(app.getHttpServer())
+        .get('/bicicletas')
+        .set('Cookie', cookies.g1)
+        .expect(200);
+
+      const bicicletaNoAsignada = listado.body.find((b: Bicicleta) => b.id === segunda.body.id);
+
+      expect(bicicletaNoAsignada.ubicacionActual).toBeNull();
+      expect(bicicletaNoAsignada.historial).toHaveLength(1);
+
+      expect(publicarAsignacion).toHaveBeenCalledTimes(1);
+    });
+
+    it('responde 404 si la estación no existe', async () => {
+      const alta = await registrar('g1', bicicleta).expect(201);
+
+      await asignar('g1', alta.body.id, 'estacion-inexistente').expect(404);
+
+      expect(publicarAsignacion).not.toHaveBeenCalled();
+    });
+
+    it('responde 404 si otro gestor intenta asignar la bicicleta', async () => {
+      const alta = await registrar('g1', bicicleta).expect(201);
+
+      await asignar('g2', alta.body.id, estacion.id).expect(404);
+
+      expect(publicarAsignacion).not.toHaveBeenCalled();
+    });
+
+    it('responde 400 si no se proporciona la estación', async () => {
+      const alta = await registrar('g1', bicicleta).expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/bicicletas/${alta.body.id}/asignacion`)
+        .set('Cookie', cookies.g1)
+        .send({})
+        .expect(400);
+
+      expect(publicarAsignacion).not.toHaveBeenCalled();
+    });
+
+    it('responde 401 si no hay una sesión válida', async () => {
+      const alta = await registrar('g1', bicicleta).expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/bicicletas/${alta.body.id}/asignacion`)
+        .send({ estacionId: estacion.id })
+        .expect(401);
+
+      expect(publicarAsignacion).not.toHaveBeenCalled();
+    });
   });
 });
