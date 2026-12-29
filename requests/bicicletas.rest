@@ -1,4 +1,7 @@
 @gestores = http://localhost:3003
+@estacionId = PEGA_AQUI_ID_ESTACION
+@bicicletaId = PEGA_AQUI_ID_BICICLETA
+@segundaBicicletaId = PEGA_AQUI_ID_SEGUNDA_BICICLETA
 
 ### Antes hay que iniciar sesión (requests/sesion.rest); el cliente guarda la cookie
 
@@ -16,3 +19,71 @@ Content-Type: application/json
 
 ### Listar las bicicletas del gestor de la sesión (401 sin sesión)
 GET {{gestores}}/bicicletas
+
+### Crear una estación con un único anclaje (201)
+POST {{gestores}}/estaciones
+Content-Type: application/json
+
+{
+  "nombre": "Estacion prueba asignacion",
+  "direccion": "Plaza Circular, Murcia",
+  "latitud": 37.9922,
+  "longitud": -1.1307,
+  "capacidad": 1
+}
+
+### Registrar la primera bicicleta (201)
+POST {{gestores}}/bicicletas
+Content-Type: application/json
+
+{
+  "codigo": "BICI-ASIGNACION-001",
+  "modelo": "Bicicleta urbana",
+  "fechaAlta": "2026-12-01"
+}
+
+### Registrar la segunda bicicleta (201)
+POST {{gestores}}/bicicletas
+Content-Type: application/json
+
+{
+  "codigo": "BICI-ASIGNACION-002",
+  "modelo": "Bicicleta urbana",
+  "fechaAlta": "2026-12-01"
+}
+
+### Asignar una bicicleta a una estación con espacio libre (200)
+POST {{gestores}}/bicicletas/{{bicicletaId}}/asignacion
+Content-Type: application/json
+
+{
+  "estacionId": "{{estacionId}}"
+}
+
+### Intentar asignar otra bicicleta a la estación llena (409)
+POST {{gestores}}/bicicletas/{{segundaBicicletaId}}/asignacion
+Content-Type: application/json
+
+{
+  "estacionId": "{{estacionId}}"
+}
+
+### Intentar asignar una bicicleta a una estación inexistente (404)
+POST {{gestores}}/bicicletas/{{bicicletaId}}/asignacion
+Content-Type: application/json
+
+{
+  "estacionId": "00000000-0000-0000-0000-000000000000"
+}
+
+### Asignación sin identificador de estación (400)
+POST {{gestores}}/bicicletas/{{bicicletaId}}/asignacion
+Content-Type: application/json
+
+{}
+
+### Comprobar la ubicación y el histórico de las bicicletas (200)
+GET {{gestores}}/bicicletas
+
+### Comprobar los anclajes libres y ocupados (200)
+GET {{gestores}}/estaciones
