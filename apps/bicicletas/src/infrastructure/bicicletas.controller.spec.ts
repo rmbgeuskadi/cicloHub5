@@ -6,6 +6,8 @@ import { BicicletasService } from '../application/bicicletas.service';
 import { Bicicleta, EventoAsignacionEstacion } from '../domain/bicicleta';
 import { BicicletaRepository } from '../domain/bicicleta.repository';
 import { BicicletasController } from './bicicletas.controller';
+import { AsignarBicicletaService } from '../application/asignar-bicicleta.service';
+import { EstacionesPort } from '../domain/estaciones.port';
 
 class BicicletasEnMemoria extends BicicletaRepository {
   readonly guardadas: Bicicleta[] = [];
@@ -93,6 +95,13 @@ describe('API /bicicletas', () => {
         SesionGuard,
         { provide: Tokens, useClass: TokensJwt },
         { provide: BicicletaRepository, useValue: repositorio },
+        AsignarBicicletaService,
+        {
+          provide: EstacionesPort,
+          useValue: {
+            buscarPorId: jest.fn().mockResolvedValue(null),
+          },
+        },
       ],
     }).compile();
     app = modulo.createNestApplication();
