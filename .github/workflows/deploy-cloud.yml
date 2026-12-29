@@ -1,0 +1,152 @@
+name: Deploy Cloud (AWS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment_name:
+        description: Nombre del entorno (p. ej. sandbox, staging)
+        required: false
+        default: sandbox
+        type: string
+      alert_email:
+        description: Correo opcional para recibir alertas de CloudWatch via SNS
+        required: false
+        default: ''
+        type: string
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloud-${{ inputs.environment_name || 'sandbox' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: aws-academy
+    timeout-minutes: 25
+    env:
+      AWS_REGION: us-east-1
+      ENV_NAME: ${{ inputs.environment_name || 'sandbox' }}
+      ALERT_EMAIL: ${{ inputs.alert_email || '' }}
+    steps:
+      - name: Checkout del codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python para validacion IaC
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validar plantillas CloudFormation
+        run: |
+          pip install --no-cache-dir cfn-lint
+          cfn-lint infra/cloudformation/*.yaml
+
+      - name: Configurar credenciales de AWS Academy
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Comprobar identidad AWS
+        run: aws sts get-caller-identity
+
+      - name: Desplegar Capa 1 - Red y repositorio ECR
+        uses: aws-actions/aws-cloudformation-github-deploy@v2
+        with:
+          name: ciclohub-${{ env.ENV_NAME }}-network
+          template: infra/cloudformation/network.yaml
+          parameter-overrides: EnvironmentName=${{ env.ENV_NAME }}
+          no-fail-on-empty-changeset: '1'
+
+      - name: Obtener URI de ECR y ARN de LabRole
+        id: aws_info
+        run: |
+          ECR_URI=$(aws cloudformation describe-stacks \
+            --stack-name "ciclohub-${ENV_NAME}-network" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiGatewayRepositoryUri'].OutputValue" \
+            --output text)
+          LAB_ROLE_ARN=$(aws iam get-role \
+            --role-name LabRole \
+            --query 'Role.Arn' \
+            --output text)
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            IMAGE_TAG="${GITHUB_REF#refs/tags/v}"
+          else
+            IMAGE_TAG="sha-${GITHUB_SHA::7}"
+          fi
+          echo "ecr_uri=${ECR_URI}" >> "$GITHUB_OUTPUT"
+          echo "lab_role_arn=${LAB_ROLE_ARN}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "image_uri=${ECR_URI}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          PARAMS="NetworkStackName=ciclohub-${ENV_NAME}-network,EnvironmentName=${ENV_NAME},ApiGatewayImage=${ECR_URI}:${IMAGE_TAG},LabRoleArn=${LAB_ROLE_ARN}"
+          if [ -n "${ALERT_EMAIL}" ]; then
+            PARAMS="${PARAMS},AlertEmail=${ALERT_EMAIL}"
+          fi
+          echo "app_params=${PARAMS}" >> "$GITHUB_OUTPUT"
+
+      - name: Login en Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Construir y publicar imagen del API Gateway en ECR
+        run: |
+          docker build -f apps/api-gateway/Dockerfile -t "${{ steps.aws_info.outputs.image_uri }}" .
+          docker push "${{ steps.aws_info.outputs.image_uri }}"
+
+      - name: Desplegar Capa 2 - ECS Fargate, CloudWatch y SNS
+        uses: aws-actions/aws-cloudformation-github-deploy@v2
+        with:
+          name: ciclohub-${{ env.ENV_NAME }}-app
+          template: infra/cloudformation/app.yaml
+          parameter-overrides: ${{ steps.aws_info.outputs.app_params }}
+          no-fail-on-empty-changeset: '1'
+
+      - name: Esperar estabilidad del servicio ECS y ejecutar smoke test
+        run: |
+          CLUSTER="ciclohub-${ENV_NAME}-cluster"
+          SERVICE="ciclohub-${ENV_NAME}-api-gateway"
+
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+
+          TASK_ARN=$(aws ecs list-tasks \
+            --cluster "$CLUSTER" \
+            --service-name "$SERVICE" \
+            --desired-status RUNNING \
+            --query 'taskArns[0]' \
+            --output text)
+
+          ENI_ID=$(aws ecs describe-tasks \
+            --cluster "$CLUSTER" \
+            --tasks "$TASK_ARN" \
+            --query "tasks[0].attachments[0].details[?name=='networkInterfaceId'].value" \
+            --output text)
+
+          PUBLIC_IP=$(aws ec2 describe-network-interfaces \
+            --network-interface-ids "$ENI_ID" \
+            --query 'NetworkInterfaces[0].Association.PublicIp' \
+            --output text)
+
+          echo "Comprobando http://${PUBLIC_IP}:3000/health ..."
+          for i in $(seq 1 15); do
+            if curl -fsS "http://${PUBLIC_IP}:3000/health" | grep -q '"UP"'; then
+              echo "Smoke test OK en http://${PUBLIC_IP}:3000/health"
+              {
+                echo "## Despliegue Cloud completado"
+                echo "- **Entorno:** \`${ENV_NAME}\`"
+                echo "- **Imagen desplegada:** \`${{ steps.aws_info.outputs.image_uri }}\`"
+                echo "- **Endpoint de salud:** http://${PUBLIC_IP}:3000/health"
+                echo "- **Cluster ECS:** \`${CLUSTER}\`"
+                echo "- **Dashboard CloudWatch:** \`ciclohub-${ENV_NAME}-dashboard\`"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 4
+          done
+          echo "Error: el endpoint /health no respondio UP a tiempo"
+          exit 1
