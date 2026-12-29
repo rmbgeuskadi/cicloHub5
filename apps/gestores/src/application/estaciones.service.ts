@@ -5,6 +5,12 @@ import { DatosEstacion, Estacion, validarEstacion } from '../domain/estacion';
 import { EstacionRepository } from '../domain/estacion.repository';
 import { PlanRepository } from '../domain/plan.repository';
 import { EventosEstacionPort } from '../domain/eventos-estacion.port';
+import { OcupacionEstacionRepository } from '../domain/ocupacion-estacion.repository';
+
+export interface EstacionConOcupacion extends Estacion {
+  anclajesOcupados: number;
+  anclajesLibres: number;
+}
 
 @Injectable()
 export class EstacionesService {
@@ -12,6 +18,7 @@ export class EstacionesService {
     private readonly estaciones: EstacionRepository,
     private readonly planes: PlanRepository,
     private readonly eventos: EventosEstacionPort,
+    private readonly ocupaciones: OcupacionEstacionRepository,
   ) {}
 
   async registrar(
@@ -35,7 +42,19 @@ export class EstacionesService {
     return right(estacion);
   }
 
-  listar(gestorId: string): Promise<Estacion[]> {
-    return this.estaciones.listarDe(gestorId);
+  async listar(gestorId: string): Promise<EstacionConOcupacion[]> {
+    const estaciones = await this.estaciones.listarDe(gestorId);
+
+    return Promise.all(
+      estaciones.map(async (estacion) => {
+        const anclajesOcupados = await this.ocupaciones.contarOcupados(gestorId, estacion.id);
+
+        return {
+          ...estacion,
+          anclajesOcupados,
+          anclajesLibres: estacion.capacidad - anclajesOcupados,
+        };
+      }),
+    );
   }
 }

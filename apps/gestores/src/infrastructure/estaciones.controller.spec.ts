@@ -9,6 +9,7 @@ import { Plan } from '../domain/plan';
 import { PlanRepository } from '../domain/plan.repository';
 import { EstacionesController } from './estaciones.controller';
 import { EventosEstacionPort } from '../domain/eventos-estacion.port';
+import { OcupacionEstacionRepository } from '../domain/ocupacion-estacion.repository';
 
 class EstacionesEnMemoria extends EstacionRepository {
   readonly guardadas: Estacion[] = [];
@@ -58,6 +59,7 @@ describe('API /estaciones', () => {
   let planes: PlanEnMemoria;
   const cookies: Record<string, string> = {};
   const publicarRegistro = jest.fn().mockResolvedValue(undefined);
+  const contarOcupados = jest.fn().mockResolvedValue(0);
 
   beforeAll(() => {
     process.env.JWT_SECRET = 'secreto-solo-para-pruebas-de-32-caracteres';
@@ -65,6 +67,7 @@ describe('API /estaciones', () => {
 
   beforeEach(async () => {
     publicarRegistro.mockClear();
+    contarOcupados.mockReset().mockResolvedValue(0);
     repositorio = new EstacionesEnMemoria();
     planes = new PlanEnMemoria();
     const modulo = await Test.createTestingModule({
@@ -78,6 +81,10 @@ describe('API /estaciones', () => {
         {
           provide: EventosEstacionPort,
           useValue: { publicarRegistro },
+        },
+        {
+          provide: OcupacionEstacionRepository,
+          useValue: { contarOcupados },
         },
       ],
     }).compile();
@@ -162,5 +169,34 @@ describe('API /estaciones', () => {
       .send(estacion)
       .expect(401);
     await request(app.getHttpServer()).get('/estaciones').set('Cookie', cookie).expect(401);
+  });
+
+  describe('Ocupación de estaciones', () => {
+    it.each([
+      { ocupados: 0, libres: 10 },
+      { ocupados: 4, libres: 6 },
+      { ocupados: 9, libres: 1 },
+      { ocupados: 10, libres: 0 },
+    ])('devuelve $ocupados anclajes ocupados y $libres libres', async ({ ocupados, libres }) => {
+      const registrada = await registrar('g1', estacion).expect(201);
+
+      contarOcupados.mockResolvedValue(ocupados);
+
+      const respuesta = await request(app.getHttpServer())
+        .get('/estaciones')
+        .set('Cookie', cookies.g1)
+        .expect(200);
+
+      expect(respuesta.body).toHaveLength(1);
+
+      expect(respuesta.body[0]).toMatchObject({
+        id: registrada.body.id,
+        capacidad: 10,
+        anclajesOcupados: ocupados,
+        anclajesLibres: libres,
+      });
+
+      expect(contarOcupados).toHaveBeenCalledWith('g1', registrada.body.id);
+    });
   });
 });
