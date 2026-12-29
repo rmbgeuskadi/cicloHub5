@@ -31,6 +31,10 @@ import { CodigosActivacionController } from './infrastructure/codigos-activacion
 import { BicicletasProxyController } from './infrastructure/bicicletas.proxy.controller';
 import { EventosEstacionPort } from './domain/eventos-estacion.port';
 import { EventosEstacionRabbitMQ } from './infrastructure/eventos-estacion.rabbitmq';
+import { OcupacionEstacionEntity } from './infrastructure/ocupacion-estacion.entity';
+import { OcupacionEstacionRepository } from './domain/ocupacion-estacion.repository';
+import { OcupacionEstacionRepositoryTypeOrm } from './infrastructure/ocupacion-estacion.repository.typeorm';
+import { BicicletasEventosController } from './infrastructure/bicicletas.eventos.controller';
 
 @Module({
   imports: [
@@ -43,12 +47,24 @@ import { EventosEstacionRabbitMQ } from './infrastructure/eventos-estacion.rabbi
         username: process.env.POSTGRES_USER,
         password: process.env.POSTGRES_PASSWORD,
         schema: process.env.POSTGRES_SCHEMA,
-        entities: [PlanEntity, GestorEntity, EstacionEntity, CodigoActivacionEntity],
+        entities: [
+          PlanEntity,
+          GestorEntity,
+          EstacionEntity,
+          CodigoActivacionEntity,
+          OcupacionEstacionEntity,
+        ],
         // Solo en desarrollo crea las tablas automáticamente. En producción, migraciones.
         synchronize: process.env.NODE_ENV !== 'production',
       }),
     }),
-    TypeOrmModule.forFeature([PlanEntity, GestorEntity, EstacionEntity, CodigoActivacionEntity]),
+    TypeOrmModule.forFeature([
+      PlanEntity,
+      GestorEntity,
+      EstacionEntity,
+      CodigoActivacionEntity,
+      OcupacionEstacionEntity,
+    ]),
   ],
   controllers: [
     PlanesController,
@@ -57,6 +73,7 @@ import { EventosEstacionRabbitMQ } from './infrastructure/eventos-estacion.rabbi
     EstacionesController,
     CodigosActivacionController,
     BicicletasProxyController,
+    BicicletasEventosController,
   ],
   providers: [
     CodigosActivacionService,
@@ -76,6 +93,10 @@ import { EventosEstacionRabbitMQ } from './infrastructure/eventos-estacion.rabbi
     {
       provide: EventosEstacionPort,
       useClass: EventosEstacionRabbitMQ,
+    },
+    {
+      provide: OcupacionEstacionRepository,
+      useClass: OcupacionEstacionRepositoryTypeOrm,
     },
   ],
 })
