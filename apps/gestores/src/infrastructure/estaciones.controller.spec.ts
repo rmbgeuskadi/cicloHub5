@@ -8,6 +8,7 @@ import { EstacionRepository } from '../domain/estacion.repository';
 import { Plan } from '../domain/plan';
 import { PlanRepository } from '../domain/plan.repository';
 import { EstacionesController } from './estaciones.controller';
+import { EventosEstacionPort } from '../domain/eventos-estacion.port';
 
 class EstacionesEnMemoria extends EstacionRepository {
   readonly guardadas: Estacion[] = [];
@@ -52,12 +53,14 @@ describe('API /estaciones', () => {
   let repositorio: EstacionesEnMemoria;
   let planes: PlanEnMemoria;
   const cookies: Record<string, string> = {};
+  const publicarRegistro = jest.fn().mockResolvedValue(undefined);
 
   beforeAll(() => {
     process.env.JWT_SECRET = 'secreto-solo-para-pruebas-de-32-caracteres';
   });
 
   beforeEach(async () => {
+    publicarRegistro.mockClear();
     repositorio = new EstacionesEnMemoria();
     planes = new PlanEnMemoria();
     const modulo = await Test.createTestingModule({
@@ -68,6 +71,10 @@ describe('API /estaciones', () => {
         { provide: Tokens, useClass: TokensJwt },
         { provide: EstacionRepository, useValue: repositorio },
         { provide: PlanRepository, useValue: planes },
+        {
+          provide: EventosEstacionPort,
+          useValue: { publicarRegistro },
+        },
       ],
     }).compile();
     app = modulo.createNestApplication();
@@ -86,8 +93,16 @@ describe('API /estaciones', () => {
   it('registra la estación a nombre del gestor de la sesión', async () => {
     const respuesta = await registrar('g1', estacion).expect(201);
 
-    expect(respuesta.body).toMatchObject({ ...estacion, gestorId: 'g1' });
+    expect(respuesta.body).toMatchObject({
+      ...estacion,
+      gestorId: 'g1',
+    });
+
     expect(respuesta.body.id).toBeDefined();
+
+    expect(publicarRegistro).toHaveBeenCalledTimes(1);
+
+    expect(publicarRegistro).toHaveBeenCalledWith(respuesta.body);
   });
 
   it('ignora un gestorId enviado en el cuerpo', async () => {
@@ -106,6 +121,7 @@ describe('API /estaciones', () => {
     await registrar('g1', { ...estacion, ...cambio }).expect(400);
 
     expect(repositorio.guardadas).toHaveLength(0);
+    expect(publicarRegistro).not.toHaveBeenCalled();
   });
 
   it('responde 409 si el gestor repite el nombre, pero otro gestor puede usarlo', async () => {
@@ -113,12 +129,14 @@ describe('API /estaciones', () => {
 
     await registrar('g1', estacion).expect(409);
     await registrar('g2', estacion).expect(201);
+    expect(publicarRegistro).toHaveBeenCalledTimes(2);
   });
 
   it('responde 404 si el plan no está definido', async () => {
     planes.plan = null;
 
     await registrar('g1', estacion).expect(404);
+    expect(publicarRegistro).not.toHaveBeenCalled();
   });
 
   it('cada gestor lista solo sus estaciones', async () => {

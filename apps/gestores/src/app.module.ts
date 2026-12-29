@@ -29,6 +29,8 @@ import { CodigoActivacionEntity } from './infrastructure/codigo-activacion.entit
 import { CodigoActivacionRepositoryTypeOrm } from './infrastructure/codigo-activacion.repository.typeorm';
 import { CodigosActivacionController } from './infrastructure/codigos-activacion.controller';
 import { BicicletasProxyController } from './infrastructure/bicicletas.proxy.controller';
+import { EventosEstacionPort } from './domain/eventos-estacion.port';
+import { EventosEstacionRabbitMQ } from './infrastructure/eventos-estacion.rabbitmq';
 
 @Module({
   imports: [
@@ -71,6 +73,10 @@ import { BicicletasProxyController } from './infrastructure/bicicletas.proxy.con
     SesionGuard,
     { provide: Tokens, useClass: TokensJwt },
     { provide: ControlIntentos, useFactory: () => new ControlIntentos() },
+    {
+      provide: EventosEstacionPort,
+      useClass: EventosEstacionRabbitMQ,
+    },
   ],
 })
 export class AppModule {}

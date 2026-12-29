@@ -5,6 +5,7 @@ import { Client } from 'pg';
 import request from 'supertest';
 import { AppModule } from './app.module';
 import { Correo } from './domain/correo';
+import { EventosEstacionPort } from './domain/eventos-estacion.port';
 
 const ESQUEMA = 'pruebas_estaciones';
 const password = 'Clave-segura-2026';
@@ -40,9 +41,15 @@ describe('Estaciones con PostgreSQL', () => {
   beforeAll(async () => {
     process.env.POSTGRES_SCHEMA = ESQUEMA;
     await ejecutarSql(`DROP SCHEMA IF EXISTS ${ESQUEMA} CASCADE; CREATE SCHEMA ${ESQUEMA}`);
-    const modulo = await Test.createTestingModule({ imports: [AppModule] })
+    const modulo = await Test.createTestingModule({
+      imports: [AppModule],
+    })
       .overrideProvider(Correo)
       .useValue({ enviarInvitacion })
+      .overrideProvider(EventosEstacionPort)
+      .useValue({
+        publicarRegistro: jest.fn().mockResolvedValue(undefined),
+      })
       .compile();
     app = await modulo.createNestApplication().init();
   });
