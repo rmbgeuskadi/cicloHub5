@@ -74,6 +74,10 @@ class BicicletasEnMemoria extends BicicletaRepository {
 
     return true;
   }
+
+  async listarAsignadas(): Promise<Bicicleta[]> {
+    return this.guardadas.filter((bicicleta) => bicicleta.ubicacionActual !== null);
+  }
 }
 
 const bicicleta = { codigo: 'bici-001', modelo: 'Urbana 7V', fechaAlta: '2026-12-01' };

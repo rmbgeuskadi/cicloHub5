@@ -12,4 +12,6 @@ export abstract class BicicletaRepository {
     bicicletaAnterior: Bicicleta,
     evento: EventoAsignacionEstacion,
   ): Promise<boolean>;
+
+  abstract listarAsignadas(): Promise<Bicicleta[]>;
 }

@@ -53,6 +53,18 @@ export class BicicletaRepositoryMongo extends BicicletaRepository {
     }));
   }
 
+  async listarAsignadas(): Promise<Bicicleta[]> {
+    const coleccion = await this.coleccion();
+
+    const documentos = await coleccion.find({ ubicacionActual: { $ne: null } }).toArray();
+
+    return documentos.map(({ _id, ubicacionActual, ...resto }) => ({
+      id: _id,
+      ...resto,
+      ubicacionActual: ubicacionActual ?? null,
+    }));
+  }
+
   async buscarPorId(gestorId: string, id: string): Promise<Bicicleta | null> {
     const coleccion = await this.coleccion();
 

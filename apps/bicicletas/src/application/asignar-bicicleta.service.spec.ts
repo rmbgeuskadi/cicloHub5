@@ -36,6 +36,7 @@ describe('AsignarBicicletaService', () => {
       buscarPorId: jest.fn().mockResolvedValue(bicicleta),
       anclajesOcupados: jest.fn().mockResolvedValue([]),
       guardarAsignacion: jest.fn().mockResolvedValue(true),
+      listarAsignadas: jest.fn().mockResolvedValue([]),
     };
 
     estaciones = {

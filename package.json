@@ -14,7 +14,8 @@
     "prepare": "husky",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "sincronizar:estaciones": "nest start gestores --entryFile sincronizar-estaciones"
+    "sincronizar:estaciones": "nest start gestores --entryFile sincronizar-estaciones",
+    "sincronizar:ocupaciones": "nest start bicicletas --entryFile sincronizar-ocupaciones"
   },
   "lint-staged": {
     "*.{js,mjs,cjs,ts,tsx,json,md,yml,yaml,css,scss,html}": "prettier --write"
