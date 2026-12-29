@@ -1,0 +1,201 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  CicloHub - Capa 1 (Red y registro de imagenes): VPC con dos subredes publicas
+  en zonas de disponibilidad distintas, Internet Gateway, tabla de rutas,
+  Security Group y repositorio Amazon ECR para api-gateway.
+
+Parameters:
+  EnvironmentName:
+    Description: Nombre del entorno de despliegue (p. ej. sandbox, staging, prod)
+    Type: String
+    Default: sandbox
+    AllowedPattern: '^[a-z0-9-]+$'
+
+  VpcCidr:
+    Description: Bloque CIDR de la VPC
+    Type: String
+    Default: 10.0.0.0/16
+
+  PublicSubnetACidr:
+    Description: Bloque CIDR de la subred publica A
+    Type: String
+    Default: 10.0.1.0/24
+
+  PublicSubnetBCidr:
+    Description: Bloque CIDR de la subred publica B
+    Type: String
+    Default: 10.0.2.0/24
+
+  ApiGatewayPort:
+    Description: Puerto HTTP expuesto por el API Gateway
+    Type: Number
+    Default: 3000
+
+Resources:
+  VPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub 'ciclohub-${EnvironmentName}-vpc'
+        - Key: Project
+          Value: ciclohub
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub 'ciclohub-${EnvironmentName}-igw'
+        - Key: Project
+          Value: ciclohub
+
+  VPCGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref VPC
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub 'ciclohub-${EnvironmentName}-public-rt'
+        - Key: Project
+          Value: ciclohub
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: VPCGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: !Ref PublicSubnetACidr
+      MapPublicIpOnLaunch: true
+      AvailabilityZone: !Select
+        - 0
+        - !GetAZs ''
+      Tags:
+        - Key: Name
+          Value: !Sub 'ciclohub-${EnvironmentName}-public-a'
+        - Key: Project
+          Value: ciclohub
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: !Ref PublicSubnetBCidr
+      MapPublicIpOnLaunch: true
+      AvailabilityZone: !Select
+        - 1
+        - !GetAZs ''
+      Tags:
+        - Key: Name
+          Value: !Sub 'ciclohub-${EnvironmentName}-public-b'
+        - Key: Project
+          Value: ciclohub
+
+  PublicSubnetARouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetA
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicSubnetBRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetB
+      RouteTableId: !Ref PublicRouteTable
+
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Permite trafico HTTP entrante hacia los microservicios de CicloHub
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - Description: API Gateway HTTP
+          IpProtocol: tcp
+          FromPort: !Ref ApiGatewayPort
+          ToPort: !Ref ApiGatewayPort
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub 'ciclohub-${EnvironmentName}-app-sg'
+        - Key: Project
+          Value: ciclohub
+
+  ApiGatewayRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub 'ciclohub-${EnvironmentName}/api-gateway'
+      EmptyOnDelete: true
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Conservar las 10 imagenes mas recientes",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": {
+                  "type": "expire"
+                }
+              }
+            ]
+          }
+      Tags:
+        - Key: Project
+          Value: ciclohub
+
+Outputs:
+  VpcId:
+    Description: ID de la VPC de CicloHub
+    Value: !Ref VPC
+    Export:
+      Name: !Sub '${AWS::StackName}-VPCID'
+
+  PublicSubnetAId:
+    Description: ID de la subred publica A
+    Value: !Ref PublicSubnetA
+    Export:
+      Name: !Sub '${AWS::StackName}-PublicSubnetA'
+
+  PublicSubnetBId:
+    Description: ID de la subred publica B
+    Value: !Ref PublicSubnetB
+    Export:
+      Name: !Sub '${AWS::StackName}-PublicSubnetB'
+
+  AppSecurityGroupId:
+    Description: ID del Security Group de la aplicacion
+    Value: !Ref AppSecurityGroup
+    Export:
+      Name: !Sub '${AWS::StackName}-AppSecurityGroup'
+
+  ApiGatewayRepositoryUri:
+    Description: URI del repositorio Amazon ECR del API Gateway
+    Value: !GetAtt ApiGatewayRepository.RepositoryUri
+    Export:
+      Name: !Sub '${AWS::StackName}-ApiGatewayRepositoryUri'
+
+  ApiGatewayRepositoryName:
+    Description: Nombre del repositorio Amazon ECR del API Gateway
+    Value: !Ref ApiGatewayRepository

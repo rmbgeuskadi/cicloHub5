@@ -1,0 +1,54 @@
+name: Destroy Cloud (AWS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment_name:
+        description: Nombre del entorno a eliminar (p. ej. sandbox)
+        required: false
+        default: sandbox
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloud-${{ inputs.environment_name || 'sandbox' }}
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    runs-on: ubuntu-latest
+    environment: aws-academy
+    timeout-minutes: 20
+    env:
+      AWS_REGION: us-east-1
+      ENV_NAME: ${{ inputs.environment_name || 'sandbox' }}
+    steps:
+      - name: Configurar credenciales de AWS Academy
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Eliminar Capa 2 - Aplicacion y observabilidad
+        run: |
+          STACK="ciclohub-${ENV_NAME}-app"
+          if aws cloudformation describe-stacks --stack-name "$STACK" >/dev/null 2>&1; then
+            aws cloudformation delete-stack --stack-name "$STACK"
+            aws cloudformation wait stack-delete-complete --stack-name "$STACK"
+          else
+            echo "La pila ${STACK} no existe; se omite."
+          fi
+
+      - name: Eliminar Capa 1 - Red y repositorio ECR
+        run: |
+          STACK="ciclohub-${ENV_NAME}-network"
+          if aws cloudformation describe-stacks --stack-name "$STACK" >/dev/null 2>&1; then
+            aws cloudformation delete-stack --stack-name "$STACK"
+            aws cloudformation wait stack-delete-complete --stack-name "$STACK"
+          else
+            echo "La pila ${STACK} no existe; se omite."
+          fi

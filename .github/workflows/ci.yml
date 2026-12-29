@@ -92,3 +92,16 @@ jobs:
       - name: Ver los logs si algo falla
         if: failure()
         run: docker compose logs
+
+  iac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar cfn-lint
+        run: pip install --no-cache-dir cfn-lint
+      - name: Validar plantillas CloudFormation
+        run: cfn-lint infra/cloudformation/*.yaml
