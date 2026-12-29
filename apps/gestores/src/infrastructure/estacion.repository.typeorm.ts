@@ -28,4 +28,8 @@ export class EstacionRepositoryTypeOrm extends EstacionRepository {
   listarDe(gestorId: string): Promise<Estacion[]> {
     return this.repo.find({ where: { gestorId }, order: { nombre: 'ASC' } });
   }
+
+  listarTodas(): Promise<Estacion[]> {
+    return this.repo.find();
+  }
 }

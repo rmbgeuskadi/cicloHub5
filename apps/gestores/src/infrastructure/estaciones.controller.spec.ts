@@ -24,6 +24,10 @@ class EstacionesEnMemoria extends EstacionRepository {
   async listarDe(gestorId: string) {
     return this.guardadas.filter((e) => e.gestorId === gestorId);
   }
+
+  async listarTodas(): Promise<Estacion[]> {
+    return [...this.guardadas];
+  }
 }
 
 class PlanEnMemoria extends PlanRepository {
