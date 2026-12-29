@@ -8,6 +8,7 @@ import { BicicletaRepository } from '../domain/bicicleta.repository';
 import { BicicletasController } from './bicicletas.controller';
 import { AsignarBicicletaService } from '../application/asignar-bicicleta.service';
 import { EstacionesPort } from '../domain/estaciones.port';
+import { EventosBicicletaPort } from '../domain/eventos-bicicleta.port';
 
 class BicicletasEnMemoria extends BicicletaRepository {
   readonly guardadas: Bicicleta[] = [];
@@ -100,6 +101,12 @@ describe('API /bicicletas', () => {
           provide: EstacionesPort,
           useValue: {
             buscarPorId: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: EventosBicicletaPort,
+          useValue: {
+            publicarAsignacion: jest.fn().mockResolvedValue(undefined),
           },
         },
       ],

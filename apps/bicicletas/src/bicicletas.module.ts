@@ -9,6 +9,8 @@ import { AsignarBicicletaService } from './application/asignar-bicicleta.service
 import { EstacionesProyeccionMongo } from './infrastructure/estaciones.proyeccion.mongo';
 import { EstacionesPort } from './domain/estaciones.port';
 import { EstacionesEventosController } from './infrastructure/estaciones.eventos.controller';
+import { EventosBicicletaPort } from './domain/eventos-bicicleta.port';
+import { EventosBicicletaRabbitMQ } from './infrastructure/eventos-bicicleta.rabbitmq';
 
 // Las bicicletas viven en MongoDB; el resto del servicio, en PostgreSQL.
 @Module({
@@ -24,6 +26,10 @@ import { EstacionesEventosController } from './infrastructure/estaciones.eventos
     {
       provide: EstacionesPort,
       useExisting: EstacionesProyeccionMongo,
+    },
+    {
+      provide: EventosBicicletaPort,
+      useClass: EventosBicicletaRabbitMQ,
     },
   ],
 })

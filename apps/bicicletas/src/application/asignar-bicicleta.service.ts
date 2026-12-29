@@ -5,12 +5,14 @@ import { Bicicleta, asignarAEstacion } from '../domain/bicicleta';
 
 import { BicicletaRepository } from '../domain/bicicleta.repository';
 import { EstacionesPort } from '../domain/estaciones.port';
+import { EventosBicicletaPort } from '../domain/eventos-bicicleta.port';
 
 @Injectable()
 export class AsignarBicicletaService {
   constructor(
     private readonly bicicletas: BicicletaRepository,
     private readonly estaciones: EstacionesPort,
+    private readonly eventos: EventosBicicletaPort,
   ) {}
 
   async asignar(
@@ -50,11 +52,20 @@ export class AsignarBicicletaService {
       throw new Error('No se ha generado el evento de asignación');
     }
 
+    const ubicacionAnterior = bicicleta.ubicacionActual;
+
     const guardada = await this.bicicletas.guardarAsignacion(bicicleta, evento);
 
     if (!guardada) {
       return left(conflicto('No se ha podido completar la asignación'));
     }
+
+    await this.eventos.publicarAsignacion(
+      bicicleta.id,
+      bicicleta.gestorId,
+      ubicacionAnterior,
+      evento,
+    );
 
     return right(bicicletaActualizada);
   }

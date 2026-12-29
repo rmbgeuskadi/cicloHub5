@@ -4,11 +4,14 @@ import { EstacionesPort } from '../domain/estaciones.port';
 
 import { Bicicleta, EstacionParaAsignacion, darDeAlta } from '../domain/bicicleta';
 
+import { EventosBicicletaPort } from '../domain/eventos-bicicleta.port';
+
 describe('AsignarBicicletaService', () => {
   let service: AsignarBicicletaService;
   let bicicletas: jest.Mocked<BicicletaRepository>;
   let estaciones: jest.Mocked<EstacionesPort>;
   let bicicleta: Bicicleta;
+  let eventos: jest.Mocked<EventosBicicletaPort>;
 
   const gestorId = 'gestor-1';
   const bicicletaId = 'bicicleta-1';
@@ -39,7 +42,11 @@ describe('AsignarBicicletaService', () => {
       buscarPorId: jest.fn().mockResolvedValue(estacion),
     };
 
-    service = new AsignarBicicletaService(bicicletas, estaciones);
+    eventos = {
+      publicarAsignacion: jest.fn().mockResolvedValue(undefined),
+    };
+
+    service = new AsignarBicicletaService(bicicletas, estaciones, eventos);
   });
 
   describe('Asignación correcta', () => {
@@ -63,6 +70,17 @@ describe('AsignarBicicletaService', () => {
       expect(bicicletas.anclajesOcupados).toHaveBeenCalledWith(gestorId, estacionId);
 
       expect(bicicletas.guardarAsignacion).toHaveBeenCalledWith(bicicleta, {
+        tipo: 'ASIGNACION_ESTACION',
+        estado: 'DISPONIBLE',
+        fecha: expect.any(Date),
+        ubicacion: {
+          estacionId,
+          anclaje: 1,
+        },
+      });
+
+      expect(eventos.publicarAsignacion).toHaveBeenCalledTimes(1);
+      expect(eventos.publicarAsignacion).toHaveBeenCalledWith(bicicletaId, gestorId, null, {
         tipo: 'ASIGNACION_ESTACION',
         estado: 'DISPONIBLE',
         fecha: expect.any(Date),
@@ -105,6 +123,7 @@ describe('AsignarBicicletaService', () => {
 
       expect(estaciones.buscarPorId).not.toHaveBeenCalled();
       expect(bicicletas.guardarAsignacion).not.toHaveBeenCalled();
+      expect(eventos.publicarAsignacion).not.toHaveBeenCalled();
     });
 
     it('rechaza la asignación si la estación no existe', async () => {
@@ -120,6 +139,7 @@ describe('AsignarBicicletaService', () => {
 
       expect(bicicletas.anclajesOcupados).not.toHaveBeenCalled();
       expect(bicicletas.guardarAsignacion).not.toHaveBeenCalled();
+      expect(eventos.publicarAsignacion).not.toHaveBeenCalled();
     });
 
     it('rechaza la asignación cuando la estación está llena', async () => {
@@ -135,6 +155,8 @@ describe('AsignarBicicletaService', () => {
       });
 
       expect(bicicletas.guardarAsignacion).not.toHaveBeenCalled();
+
+      expect(eventos.publicarAsignacion).not.toHaveBeenCalled();
     });
 
     it('devuelve un conflicto si no se puede guardar la asignación', async () => {
@@ -148,6 +170,7 @@ describe('AsignarBicicletaService', () => {
         tipo: 'CONFLICTO',
         mensaje: 'No se ha podido completar la asignación',
       });
+      expect(eventos.publicarAsignacion).not.toHaveBeenCalled();
     });
   });
 
@@ -180,6 +203,7 @@ describe('AsignarBicicletaService', () => {
       expect(resultado.isRight()).toBe(true);
       expect(resultado.value).toEqual(bicicletaAsignada);
       expect(bicicletas.guardarAsignacion).not.toHaveBeenCalled();
+      expect(eventos.publicarAsignacion).not.toHaveBeenCalled();
     });
   });
 });
