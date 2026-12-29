@@ -26,6 +26,27 @@ erDiagram
   }
 ```
 
+## Tabla ocupaciones_estacion
+
+El microservicio de gestores mantiene en PostgreSQL una proyección de las asignaciones actuales de bicicletas.
+
+Esta tabla se actualiza mediante el evento `bicicleta.asignada` publicado en RabbitMQ.
+
+| Campo         | Tipo          | Restricciones  | Descripción                          |
+| ------------- | ------------- | -------------- | ------------------------------------ |
+| `bicicletaId` | `uuid`        | Clave primaria | Identificador de la bicicleta        |
+| `gestorId`    | `uuid`        | Obligatorio    | Gestor propietario                   |
+| `estacionId`  | `uuid`        | Obligatorio    | Estación en la que está la bicicleta |
+| `anclaje`     | `integer`     | Obligatorio    | Número del anclaje ocupado           |
+| `fecha`       | `timestamptz` | Obligatorio    | Fecha y hora de la asignación        |
+
+Se utiliza un índice compuesto sobre `gestorId` y `estacionId` para facilitar las consultas de ocupación de las estaciones.
+
+La clave primaria es `bicicletaId`, por lo que existe un único registro de ocupación por bicicleta.
+Las actualizaciones se realizan mediante `upsert`, evitando duplicados al volver a procesar una misma asignación.
+
+Los anclajes libres se calculan restando los anclajes ocupados a la capacidad de la estación.
+
 ## Decisiones
 
 - **Aislamiento entre gestores:** el `gestorId` sale siempre de la sesión, nunca de la petición, y

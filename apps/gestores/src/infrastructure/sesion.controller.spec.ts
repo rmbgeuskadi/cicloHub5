@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Tokens, TokensJwt, SesionGuard } from '@app/comun';
 import { hash } from 'bcryptjs';
 import request from 'supertest';
 import { GestoresService } from '../application/gestores.service';
@@ -7,11 +8,8 @@ import { SesionService } from '../application/sesion.service';
 import { Cifrador } from '../domain/cifrador';
 import { ControlIntentos } from '../domain/control-intentos';
 import { GestorRepository } from '../domain/gestor.repository';
-import { Tokens } from '../domain/tokens';
 import { CifradorBcrypt } from './cifrador.bcrypt';
 import { SesionController } from './sesion.controller';
-import { SesionGuard } from './sesion.guard';
-import { TokensJwt } from './tokens.jwt';
 
 const credenciales = { email: 'bicis@murcia.es', password: 'Clave-segura-2026' };
 const limites = { maxEstaciones: 10, maxBicicletas: 100, maxAnclajesPorEstacion: 10 };

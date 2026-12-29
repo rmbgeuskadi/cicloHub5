@@ -1,13 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Tokens, TokensJwt, SesionGuard } from '@app/comun';
 import request from 'supertest';
 import { CodigosActivacionService } from '../application/codigos-activacion.service';
 import { CodigoActivacion } from '../domain/codigo-activacion';
 import { CodigoActivacionRepository } from '../domain/codigo-activacion.repository';
-import { Tokens } from '../domain/tokens';
 import { CodigosActivacionController } from './codigos-activacion.controller';
-import { SesionGuard } from './sesion.guard';
-import { TokensJwt } from './tokens.jwt';
 
 class CodigosEnMemoria extends CodigoActivacionRepository {
   readonly guardados: CodigoActivacion[] = [];

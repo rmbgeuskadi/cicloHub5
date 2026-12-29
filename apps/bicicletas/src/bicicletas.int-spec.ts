@@ -4,8 +4,9 @@ import { Test } from '@nestjs/testing';
 import { MongoClient } from 'mongodb';
 import { Client } from 'pg';
 import request from 'supertest';
-import { AppModule } from './app.module';
-import { Correo } from './domain/correo';
+import { AppModule as BicicletasAppModule } from './app.module';
+import { AppModule as GestoresAppModule } from '../../gestores/src/app.module';
+import { Correo } from '../../gestores/src/domain/correo';
 import { uriMongo } from './infrastructure/conexion.mongo';
 
 const ESQUEMA = 'pruebas_bicicletas';
@@ -40,26 +41,54 @@ async function borrarBaseMongo() {
 
 describe('Bicicletas con MongoDB', () => {
   let app: INestApplication;
+  let appBicicletas: INestApplication;
+
+  const urlAnterior = process.env.BICICLETAS_URL;
   const enviarInvitacion = jest.fn();
   const api = () => request(app.getHttpServer());
 
   beforeAll(async () => {
-    // Los gestores van a PostgreSQL y las bicicletas a MongoDB, cada uno en su espacio de pruebas.
     process.env.POSTGRES_SCHEMA = ESQUEMA;
     process.env.MONGO_DB = BD_MONGO;
+
     await ejecutarSql(`DROP SCHEMA IF EXISTS ${ESQUEMA} CASCADE; CREATE SCHEMA ${ESQUEMA}`);
+
     await borrarBaseMongo();
-    const modulo = await Test.createTestingModule({ imports: [AppModule] })
+
+    // Arrancar bicicletas.
+    const moduloBicicletas = await Test.createTestingModule({
+      imports: [BicicletasAppModule],
+    }).compile();
+
+    appBicicletas = moduloBicicletas.createNestApplication();
+
+    await appBicicletas.listen(0, '127.0.0.1');
+
+    process.env.BICICLETAS_URL = await appBicicletas.getUrl();
+
+    // Arrancar gestores.
+    const modulo = await Test.createTestingModule({
+      imports: [GestoresAppModule],
+    })
       .overrideProvider(Correo)
       .useValue({ enviarInvitacion })
       .compile();
+
     app = await modulo.createNestApplication().init();
   });
 
   afterAll(async () => {
     await app?.close();
+    await appBicicletas?.close();
+
     await ejecutarSql(`DROP SCHEMA IF EXISTS ${ESQUEMA} CASCADE`);
     await borrarBaseMongo();
+
+    if (urlAnterior === undefined) {
+      delete process.env.BICICLETAS_URL;
+    } else {
+      process.env.BICICLETAS_URL = urlAnterior;
+    }
   });
 
   // Da de alta un gestor, le crea la contraseña y devuelve su cookie de sesión.

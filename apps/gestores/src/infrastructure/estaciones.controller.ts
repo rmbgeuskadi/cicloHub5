@@ -1,8 +1,7 @@
-import { aHttp } from '@app/comun';
+import { PeticionConSesion, SesionGuard, aHttp } from '@app/comun';
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { EstacionesService } from '../application/estaciones.service';
 import { DatosEstacion } from '../domain/estacion';
-import { PeticionConSesion, SesionGuard } from './sesion.guard';
 
 // El gestor sale siempre de la sesión: nadie puede registrar ni ver estaciones de otro.
 @Controller('estaciones')

@@ -4,16 +4,19 @@
   "private": true,
   "description": "CicloHub: plataforma SaaS de gestión de préstamos de bicicletas",
   "scripts": {
-    "build": "nest build api-gateway && nest build gestores && nest build usuarios",
+    "build": "nest build api-gateway && nest build gestores && nest build usuarios && nest build bicicletas",
     "start": "nest start api-gateway --watch",
     "start:gestores": "nest start gestores --watch",
     "start:usuarios": "nest start usuarios --watch",
+    "start:bicicletas": "nest start bicicletas --watch",
     "start:prod": "node dist/apps/api-gateway/main.js",
     "test": "jest",
     "test:integration": "jest --config jest.integration.config.js --runInBand",
     "prepare": "husky",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "sincronizar:estaciones": "nest start gestores --entryFile sincronizar-estaciones",
+    "sincronizar:ocupaciones": "nest start bicicletas --entryFile sincronizar-ocupaciones"
   },
   "lint-staged": {
     "*.{js,mjs,cjs,ts,tsx,json,md,yml,yaml,css,scss,html}": "prettier --write"
@@ -45,8 +48,11 @@
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
     "@nestjs/jwt": "^11.0.2",
+    "@nestjs/microservices": "^11.2.12",
     "@nestjs/platform-express": "^11.2.12",
     "@nestjs/typeorm": "^11.0.3",
+    "amqp-connection-manager": "^5.0.1",
+    "amqplib": "^2.4.5",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
     "leaflet": "^1.9.4",

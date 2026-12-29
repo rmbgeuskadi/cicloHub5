@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Tokens } from '../domain/tokens';
+import { Tokens } from './tokens';
 
 export const DURACION_SESION_S = 60 * 60;
 

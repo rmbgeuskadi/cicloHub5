@@ -1,10 +1,14 @@
-import { aHttp } from '@app/comun';
+import {
+  aHttp,
+  DURACION_SESION_S,
+  COOKIE_SESION,
+  PeticionConSesion,
+  SesionGuard,
+} from '@app/comun';
 import { Body, Controller, Get, HttpCode, Ip, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { Response } from 'express';
 import { GestoresService } from '../application/gestores.service';
 import { SesionService } from '../application/sesion.service';
-import { COOKIE_SESION, PeticionConSesion, SesionGuard } from './sesion.guard';
-import { DURACION_SESION_S } from './tokens.jwt';
 
 @Controller('sesion')
 export class SesionController {
