@@ -8,10 +8,11 @@ import { ConexionMongo } from './infrastructure/conexion.mongo';
 import { AsignarBicicletaService } from './application/asignar-bicicleta.service';
 import { EstacionesProyeccionMongo } from './infrastructure/estaciones.proyeccion.mongo';
 import { EstacionesPort } from './domain/estaciones.port';
+import { EstacionesEventosController } from './infrastructure/estaciones.eventos.controller';
 
 // Las bicicletas viven en MongoDB; el resto del servicio, en PostgreSQL.
 @Module({
-  controllers: [BicicletasController],
+  controllers: [BicicletasController, EstacionesEventosController],
   providers: [
     BicicletasService,
     ConexionMongo,
